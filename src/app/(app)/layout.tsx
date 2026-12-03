@@ -3,6 +3,7 @@ import { requireOrgSession } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { Sidebar } from "@/components/app-shell/sidebar";
 import { Topbar } from "@/components/app-shell/topbar";
+import { logoUrl } from "@/lib/env";
 
 /**
  * Everything in the app depends on who is signed in, so the authenticated
@@ -28,7 +29,7 @@ async function AuthedShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-svh overflow-hidden">
-      <Sidebar role={session.active.role} organisationName={session.active.organisationName} />
+      <Sidebar role={session.active.role} organisationName={session.active.organisationName} logoUrl={logoUrl(session.active.logoPath)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar
           fullName={session.fullName}

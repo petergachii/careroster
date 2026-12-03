@@ -10,6 +10,7 @@ Migrations live in `supabase/migrations/` and are the source of truth:
 | `…0004_triggers_audit_notifications.sql` | `updated_at`, new-user profile, guards, audit, shift status sync, notifications |
 | `…0005_rpc.sql` | `create_organisation`, `get_shift_conflicts`, `assign_worker`, `respond_to_shift_offer`, `cancel_shift` |
 | `…0006_policy_and_index_tuning.sql` | Splits combined write policies (one policy per read) and indexes the tenant foreign keys |
+| `…0007_invitations_and_storage.sql` | `invitations` table and functions (`create_invitation`, `get_invitation`, `accept_invitation`, `revoke_invitation`, `list_members`); `organisation-logos` storage bucket and policies |
 
 ## Entity relationships
 
@@ -72,6 +73,7 @@ because the requirements need them:
 | `shift_internal_notes` | Coordinator-only notes | composite FK |
 | `shift_assignments` | Worker ↔ shift | Unique (shift, employee); conflicts snapshot and override reason must be set together |
 | `notifications` | In-app notifications | `channel`, `delivered_at` ready for email/SMS/push |
+| `invitations` | Staff invitation (email, role, optional employee to link) | Only a SHA-256 hash of the token is stored; one open invitation per email per org; expires after 7 days; readable by admins only, written only through functions |
 | `audit_logs` | Append-only audit trail | No FK on `organisation_id`, so history survives deletes |
 
 ### Tenant integrity

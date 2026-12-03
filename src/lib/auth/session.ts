@@ -8,6 +8,7 @@ export type Membership = {
   organisationId: string;
   organisationName: string;
   timezone: string;
+  logoPath: string | null;
   role: Role;
 };
 
@@ -32,7 +33,7 @@ export const getSession = cache(async (): Promise<AppSession | null> => {
     supabase.from("user_profiles").select("full_name, last_active_organisation_id").eq("id", auth.user.id).maybeSingle(),
     supabase
       .from("organisation_memberships")
-      .select("organisation_id, role, organisations(legal_name, trading_name, timezone)")
+      .select("organisation_id, role, organisations(legal_name, trading_name, timezone, logo_path)")
       .eq("user_id", auth.user.id)
       .eq("status", "active"),
   ]);
@@ -45,6 +46,7 @@ export const getSession = cache(async (): Promise<AppSession | null> => {
         organisationId: r.organisation_id as string,
         organisationName: (org.trading_name || org.legal_name) as string,
         timezone: org.timezone as string,
+        logoPath: (org.logo_path as string | null) ?? null,
         role: r.role,
       },
     ];

@@ -11,3 +11,7 @@ export function assertSupabaseEnv() {
     );
   }
 }
+
+/** Public URL of a file in the organisation-logos bucket. */
+export const logoUrl = (path: string | null | undefined) =>
+  path ? `${SUPABASE_URL}/storage/v1/object/public/organisation-logos/${path}` : null;

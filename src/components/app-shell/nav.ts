@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { CalendarDays, Clock, LayoutDashboard, Settings, UserRound, Users } from "lucide-react";
+import { CalendarDays, Clock, LayoutDashboard, Settings, UserCog, UserRound, Users } from "lucide-react";
 import type { Permission } from "@/lib/auth/permissions";
 
 export type NavItem = {
@@ -12,7 +12,7 @@ export type NavItem = {
   stage: 1 | 2 | 3 | 4;
 };
 
-export const CURRENT_STAGE = 1;
+export const CURRENT_STAGE = 2;
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, permission: null, stage: 1 },
@@ -21,5 +21,6 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/participants", label: "Participants", icon: UserRound, permission: "participants.view", stage: 2 },
   { href: "/employees", label: "Employees", icon: Users, permission: "employees.view", stage: 2 },
   { href: "/availability", label: "Availability", icon: Clock, permission: "availability.manage_own", stage: 3 },
+  { href: "/settings/users", label: "Users", icon: UserCog, permission: "users.manage", stage: 2 },
   { href: "/settings", label: "Settings", icon: Settings, permission: "organisation.update", stage: 2 },
 ];

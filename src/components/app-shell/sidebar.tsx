@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { can, type Role } from "@/lib/auth/permissions";
 import { CURRENT_STAGE, NAV_ITEMS } from "./nav";
 
-export function Sidebar({ role, organisationName }: { role: Role; organisationName: string }) {
+export function Sidebar({ role, organisationName, logoUrl }: { role: Role; organisationName: string; logoUrl: string | null }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -19,7 +19,9 @@ export function Sidebar({ role, organisationName }: { role: Role; organisationNa
   const nav = (
     <nav aria-label="Main" className="grid gap-1 p-3">
       {items.map(({ href, label, icon: Icon }) => {
-        const active = pathname === href || pathname.startsWith(`${href}/`);
+        const active =
+          pathname === href ||
+          (pathname.startsWith(`${href}/`) && !items.some((o) => o.href !== href && o.href.startsWith(href) && pathname.startsWith(o.href)));
         return (
           <Link
             key={href}
@@ -51,7 +53,13 @@ export function Sidebar({ role, organisationName }: { role: Role; organisationNa
       <aside className="hidden w-60 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex">
         {brand}
         {nav}
-        <div className="mt-auto truncate border-t border-white/10 px-5 py-4 text-xs text-sidebar-muted">{organisationName}</div>
+        <div className="mt-auto flex items-center gap-3 border-t border-white/10 px-5 py-4 text-xs text-sidebar-muted">
+          {logoUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logoUrl} alt="" className="size-8 shrink-0 rounded bg-white object-contain p-0.5" />
+          )}
+          <span className="truncate">{organisationName}</span>
+        </div>
       </aside>
 
       {/* Mobile */}

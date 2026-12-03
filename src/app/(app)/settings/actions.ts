@@ -1,0 +1,114 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { requirePermission } from "@/lib/auth/session";
+import { dbErrorMessage, fieldErrors, type ActionResult } from "@/lib/actions";
+import { ROLES } from "@/lib/auth/permissions";
+import { siteUrl } from "@/lib/site-url";
+import { organisationSchema, type OrganisationInput } from "@/lib/validation/organisation";
+
+// ---------------------------------------------------------------- organisation
+
+export async function updateOrganisation(input: OrganisationInput): Promise<ActionResult> {
+  const session = await requirePermission("organisation.update");
+  const parsed = organisationSchema.safeParse(input);
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("organisations")
+    .update({ ...parsed.data, trading_name: parsed.data.trading_name || null, address_line2: parsed.data.address_line2 || null })
+    .eq("id", session.active.organisationId);
+  if (error) {
+    if (error.code === "23505") return { fieldErrors: { abn: ["Another organisation is registered with this ABN."] } };
+    return { error: dbErrorMessage(error, "Couldn't save your changes.") };
+  }
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Called after the browser has uploaded the file to Storage (storage policies restrict uploads to admins of this org). */
+export async function setOrganisationLogo(path: string | null): Promise<ActionResult> {
+  const session = await requirePermission("organisation.update");
+  const orgId = session.active.organisationId;
+  if (path !== null && !new RegExp(`^${orgId}/logo-\\d+\\.(png|jpe?g|webp)$`).test(path)) {
+    return { error: "Invalid logo file." };
+  }
+  const supabase = await createClient();
+  const previous = session.active.logoPath;
+  const { error } = await supabase.from("organisations").update({ logo_path: path }).eq("id", orgId);
+  if (error) return { error: dbErrorMessage(error, "Couldn't update the logo.") };
+  if (previous && previous !== path) await supabase.storage.from("organisation-logos").remove([previous]);
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------- users
+
+const inviteSchema = z.object({
+  email: z.email("Enter a valid email address").trim().toLowerCase(),
+  role: z.enum(ROLES, "Choose a role"),
+  employee_id: z.uuid().optional().or(z.literal("")),
+});
+
+export async function inviteUser(_: ActionResult | undefined, formData: FormData): Promise<ActionResult> {
+  const session = await requirePermission("users.manage");
+  const parsed = inviteSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
+
+  const supabase = await createClient();
+  const { data: token, error } = await supabase.rpc("create_invitation", {
+    p_org: session.active.organisationId,
+    p_email: parsed.data.email,
+    p_role: parsed.data.role,
+    p_employee: parsed.data.employee_id || undefined,
+  });
+  if (error || !token) return { error: dbErrorMessage(error, "Couldn't create the invitation.") };
+
+  revalidatePath("/settings/users");
+  if (parsed.data.employee_id) revalidatePath(`/employees/${parsed.data.employee_id}`);
+  return {
+    ok: true,
+    message: `Invitation created for ${parsed.data.email}. Send them the link below. It works once, for that email address, for 7 days.`,
+    data: { link: `${await siteUrl()}/invite/${token}` },
+  };
+}
+
+export async function revokeInvitation(id: string): Promise<ActionResult> {
+  await requirePermission("users.manage");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("revoke_invitation", { p_invitation: id });
+  if (error) return { error: dbErrorMessage(error, "Couldn't revoke the invitation.") };
+  revalidatePath("/settings/users");
+  return { ok: true };
+}
+
+const memberUpdateSchema = z.object({
+  membershipId: z.uuid(),
+  role: z.enum(ROLES).optional(),
+  status: z.enum(["active", "suspended"]).optional(),
+});
+
+export async function updateMember(input: z.input<typeof memberUpdateSchema>): Promise<ActionResult> {
+  const session = await requirePermission("users.manage");
+  const parsed = memberUpdateSchema.safeParse(input);
+  if (!parsed.success) return { error: "Invalid request." };
+  const { membershipId, ...changes } = parsed.data;
+
+  const supabase = await createClient();
+  const { data: target } = await supabase
+    .from("organisation_memberships")
+    .select("user_id")
+    .eq("id", membershipId)
+    .eq("organisation_id", session.active.organisationId)
+    .maybeSingle();
+  if (!target) return { error: "Member not found." };
+  if (target.user_id === session.userId) return { error: "You can't change your own role or access." };
+
+  const { error } = await supabase.from("organisation_memberships").update(changes).eq("id", membershipId);
+  if (error) return { error: dbErrorMessage(error, "Couldn't update this member.") };
+  revalidatePath("/settings/users");
+  return { ok: true };
+}

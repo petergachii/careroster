@@ -1,22 +1,18 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth/session";
+import { fieldErrors, type ActionResult } from "@/lib/actions";
 import { organisationSchema, type OrganisationInput } from "@/lib/validation/organisation";
 
-export type OnboardingResult = { error?: string; fieldErrors?: Record<string, string[] | undefined> };
-
-export async function createOrganisation(input: OrganisationInput): Promise<OnboardingResult> {
+export async function createOrganisation(input: OrganisationInput): Promise<ActionResult> {
   const session = await getSession();
   if (!session) redirect("/login");
 
   // Never trust the client: validate again on the server.
   const parsed = organisationSchema.safeParse(input);
-  if (!parsed.success) {
-    return { fieldErrors: z.flattenError(parsed.error).fieldErrors as Record<string, string[] | undefined> };
-  }
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
 
   const supabase = await createClient();
   const { error } = await supabase.rpc("create_organisation", { p: parsed.data });

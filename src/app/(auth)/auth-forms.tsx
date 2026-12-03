@@ -66,17 +66,18 @@ export function SignInForm({ next, notice }: { next?: string; notice?: string })
   );
 }
 
-export function SignUpForm() {
+export function SignUpForm({ next, defaultEmail }: { next?: string; defaultEmail?: string }) {
   const [state, action, pending] = useActionState(signUp, {});
   if (state.message) return <Feedback state={state} />;
   return (
     <form action={action} className="grid gap-5" noValidate>
       <Feedback state={state} />
+      <input type="hidden" name="next" value={next ?? ""} />
       <FormField id="full_name" label="Full name" error={err(state, "full_name")}>
         <Input name="full_name" autoComplete="name" defaultValue={state.values?.full_name} required />
       </FormField>
       <FormField id="email" label="Work email" error={err(state, "email")}>
-        <Input name="email" type="email" autoComplete="email" defaultValue={state.values?.email} required />
+        <Input name="email" type="email" autoComplete="email" defaultValue={state.values?.email ?? defaultEmail} required />
       </FormField>
       <FormField
         id="password"

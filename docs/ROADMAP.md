@@ -13,12 +13,17 @@ Each stage ends with a working app, passing tests and a stage report.
 - 29 automated tests (18 database security, 11 unit)
 - Live Supabase project (Sydney) with all 6 migrations applied; security and performance advisors reviewed
 
-## Stage 2 — Core management
+## Stage 2 — Core management ✅
 - Organisation settings (edit details, logo upload to Supabase Storage with tenant-scoped storage policies)
-- User management: invite by email with role, change role, suspend
+- User management: invitation links (single-use, email-bound, 7-day expiry, hashed tokens), change role, suspend/restore, revoke invitations
 - Participants: list (search, filter, status), create/edit/archive, details page, contacts, sensitive info panel, preferred workers
 - Employees: list, create/edit/deactivate, details page, qualifications, certifications and training, screening and WWCC expiry indicators
 - Reusable data table, breadcrumbs, confirmation dialogs, empty states
+- Delivered: 51 automated tests (26 database security, 25 unit); migration 0007 applied to production
+
+Not in Stage 2 (moved later): sending invitation emails automatically (needs SMTP and a
+server-side email sender; links are copied and sent by the administrator for now), document
+uploads for certificates.
 
 ## Stage 3 — Rostering
 - Shift create/edit/duplicate/cancel/delete-draft, with categories and statuses
@@ -38,6 +43,21 @@ Each stage ends with a working app, passing tests and a stage report.
 - Performance check of RLS (`explain analyze` on large seeded data)
 - Supabase security and performance advisors clean
 - Final deployment, security and testing documentation
+
+## Phase 2 — Workforce operations (planned; starts after Stage 5)
+
+Inspection on 3 Dec 2026 found Phase 1 Stage 1 complete and Stages 2–4 outstanding, so
+Phase 1 is being finished first. Phase 2 reuses the Phase 1 tables (shifts,
+shift_assignments, notifications, audit_logs); it does not create parallel ones. Planned order:
+
+1. Offers and assignment hardening: offer expiry, withdraw/reassign, clarification requests, row locks so two workers can't take one place (extends `assign_worker` / `respond_to_shift_offer`).
+2. Attendance: `shift_attendance` + `attendance_exceptions`; clock-in/out through database functions; location captured only at the moment of a clock action and only with consent; coordinator corrections need a reason and are audited.
+3. Checklists: templates by participant or shift category; responses that allow "not completed" and the participant's choice.
+4. Progress notes: draft → submitted; submitted notes are immutable and changed only by amendments that keep the original.
+5. Handovers and travel records with participant-scoped access.
+6. Timesheets generated from attendance (actual time, not scheduled time), review and approval workflow; pay classification fields ready for SCHADS interpretation later. No payroll maths.
+7. Worker mobile app screens, coordinator operations dashboard, notification preferences and reminders.
+8. AI note assistant: off by default per organisation; names, NDIS numbers and contacts are replaced with placeholders before anything is sent; suggestions are shown separately and must be accepted by the worker; never submits.
 
 ## Explicitly out of Phase 1
 Billing and subscriptions (schema is ready), NDIS price guide and claiming,

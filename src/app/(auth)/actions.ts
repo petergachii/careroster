@@ -44,20 +44,22 @@ export async function signUp(_: FormState, formData: FormData): Promise<FormStat
   const values = { email: String(formData.get("email") ?? ""), full_name: String(formData.get("full_name") ?? "") };
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
 
+  // After confirming their email, new users continue to onboarding, or back to an invitation.
+  const next = safeNextPath(formData.get("next"), "/onboarding");
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
       data: { full_name: parsed.data.full_name },
-      emailRedirectTo: `${await siteUrl()}/auth/confirm?next=/onboarding`,
+      emailRedirectTo: `${await siteUrl()}/auth/confirm?next=${encodeURIComponent(next)}`,
     },
   });
   if (error) {
     if (error.code === "weak_password") return { fieldErrors: { password: [error.message] }, values };
     return { error: "We couldn't create your account. Please try again.", values };
   }
-  if (data.session) redirect("/onboarding"); // email confirmation disabled in this project
+  if (data.session) redirect(next); // email confirmation disabled in this project
   return { message: `We've sent a confirmation link to ${parsed.data.email}. Open it to finish setting up.` };
 }
 

@@ -23,6 +23,8 @@
 | Internal notes | Separate manager-only table | `shift_internal_notes` |
 | Validation | Zod on the client **and again on the server**; Postgres CHECK constraints as the final layer | `lib/validation`, migrations |
 | Injection | Supabase client and RPC use parameterised queries; no SQL is built from strings | |
+| Staff invitations | Random 244-bit token shown once; only its SHA-256 hash is stored and it never enters the audit log. Works once, within 7 days, and only for a signed-in user whose verified email matches. Re-inviting revokes the previous link. No Supabase secret key needed | `0007_invitations_and_storage.sql` |
+| File storage | Logo bucket accepts PNG/JPG/WebP up to 1 MB; only that organisation's administrators can write to its folder (`<organisation_id>/…`) | `0007` storage policies |
 | Audit | Append-only, written by triggers; administrators can read but nobody can write directly; override and cancellation reasons recorded | `audit_logs` |
 | Leave approval | Trigger stops workers approving their own leave | `guard_unavailability` |
 | Error handling | User-facing errors are generic; database details stay in server logs | actions, `error.tsx` |
@@ -61,8 +63,8 @@ The isolation tests were mutation-checked: replacing a participant policy with
 
 ## Known risks and follow-ups
 1. **Leaked-password protection, MFA and rate limits** are Supabase project settings. Turn them on before go-live (see DEPLOYMENT.md).
-2. **File storage** (logos, certificate scans) arrives in Stage 2. Storage buckets need their own RLS policies keyed on an `organisation_id/…` path prefix.
-3. **Staff invitations** need a server-side call that uses the Supabase secret key. This will be one isolated, admin-checked route handler, kept out of all other code.
+2. **Certificate document uploads** are not built yet. When they are, they need a *private* bucket (unlike logos) with signed URLs.
+3. **Invitation emails** are not sent automatically yet. Administrators copy the link and send it themselves. Automatic sending needs SMTP plus a server-side sender.
 4. **Data retention and deletion** (APP 11.2) are not implemented yet. You need a policy for how long discharged participants' records are kept.
 5. **Audit log reads** of sensitive participant data aren't logged (only writes are). If you need access logging, add an RPC-mediated read path.
 6. **A security review / penetration test** should happen before production use with real participants.

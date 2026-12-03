@@ -1,0 +1,181 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { KeyRound, Pencil } from "lucide-react";
+import { requireOrgSession } from "@/lib/auth/session";
+import { can } from "@/lib/auth/permissions";
+import { createClient } from "@/lib/supabase/server";
+import { label } from "@/lib/domain";
+import { formatDate, formatDateTime } from "@/lib/format";
+import { CheckBadge } from "@/components/check-badge";
+import { PageHeader } from "@/components/page-header";
+import { StatusBadge } from "@/components/status-badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { InviteForm } from "../../settings/users/invite-form";
+import { ActiveToggle, CertificationsPanel, QualificationsPanel } from "./panels";
+
+export const metadata: Metadata = { title: "Employee" };
+
+export default async function EmployeePage({ params }: PageProps<"/employees/[id]">) {
+  const { id } = await params;
+  const session = await requireOrgSession();
+  if (!can(session.active.role, "employees.view")) redirect("/dashboard");
+  const { organisationId, timezone } = session.active;
+  const canManage = can(session.active.role, "employees.manage");
+  const supabase = await createClient();
+
+  const [{ data: e }, { data: quals }, { data: certs }, { data: invite }] = await Promise.all([
+    supabase.from("employees").select("*").eq("id", id).eq("organisation_id", organisationId).maybeSingle(),
+    supabase.from("employee_qualifications").select("*").eq("employee_id", id).order("completed_on", { ascending: false }),
+    supabase.from("employee_certifications").select("*").eq("employee_id", id).order("expires_on", { ascending: true, nullsFirst: false }),
+    canManage
+      ? supabase
+          .from("invitations")
+          .select("email, expires_at")
+          .eq("employee_id", id)
+          .is("accepted_at", null)
+          .is("revoked_at", null)
+          .gt("expires_at", new Date().toISOString())
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  if (!e) notFound();
+
+  const name = `${e.first_name} ${e.last_name}`;
+  const address = [e.address_line1, [e.suburb, e.state, e.postcode].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+
+  return (
+    <>
+      <PageHeader
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            {name} <StatusBadge value={e.status} />
+          </span>
+        }
+        description={[e.position, label(e.employment_type)].filter(Boolean).join(" · ")}
+        crumbs={[{ label: "Employees", href: "/employees" }, { label: name }]}
+        actions={
+          canManage && (
+            <>
+              <Button asChild variant="outline">
+                <Link href={`/employees/${id}/edit`}>
+                  <Pencil /> Edit
+                </Link>
+              </Button>
+              <ActiveToggle employeeId={id} active={e.status !== "inactive"} name={name} />
+            </>
+          )
+        }
+      />
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Details</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <dl className="grid grid-cols-[minmax(0,10rem)_1fr] gap-x-4 gap-y-3 text-sm">
+              <dt className="text-muted-foreground">Mobile</dt>
+              <dd>{e.phone ? <a href={`tel:${e.phone}`} className="text-primary hover:underline">{e.phone}</a> : "—"}</dd>
+              <dt className="text-muted-foreground">Email</dt>
+              <dd className="break-all">{e.email ?? "—"}</dd>
+              <dt className="text-muted-foreground">Address</dt>
+              <dd>{address || "—"}</dd>
+              <dt className="text-muted-foreground">Start date</dt>
+              <dd>{formatDate(e.commencement_date)}</dd>
+              <dt className="text-muted-foreground">Skills</dt>
+              <dd>{e.skills?.length ? e.skills.join(", ") : "—"}</dd>
+              <dt className="text-muted-foreground">Preferred locations</dt>
+              <dd>{e.preferred_locations?.length ? e.preferred_locations.join(", ") : "—"}</dd>
+              <dt className="text-muted-foreground">Preferred hours</dt>
+              <dd>{e.preferred_weekly_hours != null ? `${e.preferred_weekly_hours} per week` : "—"}</dd>
+            </dl>
+            {e.experience_summary && <p className="mt-4 text-sm whitespace-pre-wrap text-muted-foreground">{e.experience_summary}</p>}
+          </CardContent>
+        </Card>
+
+        <div className="grid content-start gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Worker checks</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="grid gap-4 text-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <dt>
+                    <div className="font-medium">NDIS Worker Screening Check</div>
+                    <div className="text-muted-foreground">
+                      {e.ndis_screening_number ?? "No clearance number"} · Expires {formatDate(e.ndis_screening_expiry)}
+                    </div>
+                  </dt>
+                  <dd>
+                    <CheckBadge status={e.ndis_screening_status} expiry={e.ndis_screening_expiry} />
+                  </dd>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <dt>
+                    <div className="font-medium">Working with Children Check</div>
+                    <div className="text-muted-foreground">
+                      {e.wwcc_number ?? "No card number"} · Expires {formatDate(e.wwcc_expiry)}
+                    </div>
+                  </dt>
+                  <dd>
+                    <CheckBadge status={e.wwcc_status} expiry={e.wwcc_expiry} />
+                  </dd>
+                </div>
+              </dl>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <KeyRound className="size-4 text-primary" aria-hidden /> Sign-in access
+              </CardTitle>
+              <CardDescription>
+                {e.user_id
+                  ? "This employee signs in to CareRoster to see their shifts."
+                  : "Invite this employee so they can see their shifts and respond to offers."}
+              </CardDescription>
+            </CardHeader>
+            {!e.user_id && canManage && (
+              <CardContent className="grid gap-3">
+                {invite && (
+                  <p className="text-sm text-muted-foreground">
+                    An invitation to {invite.email} is open until {formatDateTime(invite.expires_at, timezone)}. Creating a new
+                    one replaces it.
+                  </p>
+                )}
+                {e.email ? (
+                  <InviteForm employeeId={id} defaultEmail={e.email} defaultRole="support_worker" lockEmail />
+                ) : (
+                  <p className="text-sm">Add an email address to this employee first.</p>
+                )}
+              </CardContent>
+            )}
+          </Card>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Certifications and training</CardTitle>
+            <CardDescription>First aid, CPR and other training, with expiry dates.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <CertificationsPanel employeeId={id} records={certs ?? []} canEdit={canManage} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Qualifications</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <QualificationsPanel employeeId={id} records={quals ?? []} canEdit={canManage} />
+          </CardContent>
+        </Card>
+      </div>
+    </>
+  );
+}
