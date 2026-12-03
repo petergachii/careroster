@@ -30,3 +30,21 @@ npm run dev                  # http://localhost:3000
 npm test                     # unit + database security tests (no Supabase needed)
 npm run typecheck && npm run lint
 ```
+
+## 4. Current environment (set up 3 Dec 2026)
+
+| Item | Value |
+|---|---|
+| Supabase project | `careroster`, ref `ajcddpnprpfzmdvmrbmz`, region ap-southeast-2 (Sydney) |
+| Supabase URL | `https://ajcddpnprpfzmdvmrbmz.supabase.co` |
+| Migrations applied | 0001–0006 (all) |
+| Vercel project | `careroster` (`prj_RB6FtaMnRHzXJyBAdTQTl5Mx9pde`), team petergachii's projects |
+| Vercel Git link | `petergachii/careroster`, production branch `main` (pushing to `main` deploys) |
+| Vercel env vars | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (all environments) |
+| Function region | `syd1` |
+| Deployment protection | Vercel Authentication on `*.vercel.app` URLs (team default); only your Vercel team can open them until you change it or add a custom domain |
+
+Still to do by hand in the Supabase dashboard (no API access for these from here):
+Site URL and redirect URLs (section 1, step 3), password rules and leaked-password
+protection (step 5), and SMTP (step 6). After the first deployment, set
+`NEXT_PUBLIC_SITE_URL` in Vercel to the production URL.
