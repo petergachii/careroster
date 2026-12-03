@@ -41,10 +41,11 @@ npm run typecheck && npm run lint
 | Vercel project | `careroster` (`prj_RB6FtaMnRHzXJyBAdTQTl5Mx9pde`), team petergachii's projects |
 | Vercel Git link | `petergachii/careroster`, production branch `main` (pushing to `main` deploys) |
 | Vercel env vars | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (all environments) |
+| Production URL | https://careroster-black.vercel.app |
+| `NEXT_PUBLIC_SITE_URL` | `https://careroster-black.vercel.app` (production) |
 | Function region | `syd1` |
 | Deployment protection | Vercel Authentication on `*.vercel.app` URLs (team default); only your Vercel team can open them until you change it or add a custom domain |
 
 Still to do by hand in the Supabase dashboard (no API access for these from here):
 Site URL and redirect URLs (section 1, step 3), password rules and leaked-password
-protection (step 5), and SMTP (step 6). After the first deployment, set
-`NEXT_PUBLIC_SITE_URL` in Vercel to the production URL.
+protection (step 5), and SMTP (step 6).
