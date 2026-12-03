@@ -18,6 +18,7 @@ Migrations live in `supabase/migrations/` and are the source of truth:
 | `…0013_phase2_foundations.sql` | Support types (+ required credentials), service locations (+ employee/participant links), shift support type / location / contact person, participant alerts and goals, extra sensitive fields (instructions, communication and support preferences), `shift_events` timeline, `private.can_manage`, `update_my_contact_details`; `save_shift` and `get_shift_conflicts` extended (missing credential check) |
 | `…0014_notification_types_attendance.sql` | Notification types `attendance_exception`, `attendance_corrected` |
 | `…0015_attendance.sql` | `shift_attendance`, `attendance_corrections`, `attendance_exceptions`; `clock_in`, `clock_out`, `correct_attendance`, `record_attendance_exception`, `resolve_attendance_exception`, `refresh_attendance_exceptions`, `set_attendance_location`; missed-attendance detection every 15 minutes via pg_cron |
+| `…0016_checklists.sql` | `checklist_templates`, `checklist_template_items`, `shift_checklists` + `shift_checklist_items` (snapshots), `checklist_responses`; `start_shift_checklists`, `save_checklist_response`; `private.my_confirmed_shift_ids` |
 | `…0007_invitations_and_storage.sql` | `invitations` table and functions (`create_invitation`, `get_invitation`, `accept_invitation`, `revoke_invitation`, `list_members`); `organisation-logos` storage bucket and policies |
 
 ## Entity relationships

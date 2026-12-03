@@ -90,6 +90,10 @@ The isolation tests were mutation-checked: replacing a participant policy with
 - Corrections require a reason, keep the previous value, record who made them and notify the worker.
 - Workers can only report exception kinds they would know about, and only on their own confirmed shifts.
 
+### Checklists (1.0.8)
+- Templates are read by managers and written by administrators only; workers never read templates, only the snapshot on a shift they are confirmed on (offered workers see nothing).
+- Answers are written only through `save_checklist_response`, which checks the worker is confirmed and clocked in, enforces explanations and credential-restricted tasks; the audit log keeps who/when but not observation text.
+
 ## Known risks and follow-ups
 1. **Leaked-password protection, MFA and rate limits** are Supabase project settings. Turn them on before go-live (see DEPLOYMENT.md).
 2. **Certificate document uploads** are not built yet. When they are, they need a *private* bucket (unlike logos) with signed URLs.

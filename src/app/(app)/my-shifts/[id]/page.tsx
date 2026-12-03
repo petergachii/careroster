@@ -14,6 +14,8 @@ import { StatusBadge } from "@/components/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RespondButtons } from "../respond-buttons";
 import { AttendancePanel, type MyAttendance } from "./attendance-panel";
+import { ChecklistPanel } from "@/components/checklist-panel";
+import { loadShiftChecklists } from "@/lib/checklists";
 
 export const metadata: Metadata = { title: "Shift" };
 
@@ -58,7 +60,7 @@ export default async function MyShiftPage({ params }: PageProps<"/my-shifts/[id]
       .from("shifts")
       .select(
         "id, title, category, status, starts_at, ends_at, description, location_name, address_line1, suburb, state, postcode, contact_user_id, " +
-          "support_types(name, worker_instructions), service_locations(name, phone)",
+          "support_types(name, worker_instructions, requires_checklist), service_locations(name, phone)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -70,7 +72,7 @@ export default async function MyShiftPage({ params }: PageProps<"/my-shifts/[id]
     id: string; title: string; category: string; status: string; starts_at: string; ends_at: string; description: string | null;
     location_name: string | null; address_line1: string | null; suburb: string | null; state: string | null; postcode: string | null;
     contact_user_id: string | null;
-    support_types: One<{ name: string; worker_instructions: string | null }>;
+    support_types: One<{ name: string; worker_instructions: string | null; requires_checklist: boolean }>;
     service_locations: One<{ name: string; phone: string | null }>;
   };
   const supportType = first(shift.support_types);
@@ -94,6 +96,10 @@ export default async function MyShiftPage({ params }: PageProps<"/my-shifts/[id]
     ids.length ? supabase.from("participant_goals").select("id, participant_id, goal, details").in("participant_id", ids).eq("status", "active") : none,
   ]);
 
+  const confirmedNow = ["assigned", "accepted"].includes(mine.status);
+  const checklists = confirmedNow ? await loadShiftChecklists(shift.id, timezone) : [];
+  const att = attendance as MyAttendance;
+  const checklistOpen = Boolean(att?.clock_in_at) && (!att?.clock_out_at || new Date(att.clock_out_at).getTime() + 12 * 3600_000 > new Date().getTime());
   const t = formatShiftTime(shift.starts_at, shift.ends_at, timezone);
   const address = [shift.address_line1, [shift.suburb, shift.state, shift.postcode].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   const confirmed = ["assigned", "accepted"].includes(mine.status);
@@ -132,6 +138,19 @@ export default async function MyShiftPage({ params }: PageProps<"/my-shifts/[id]
             timezone={timezone}
             attendance={(attendance ?? null) as MyAttendance}
             locationEnabled={Boolean(org?.attendance_location_enabled)}
+          />
+        </div>
+      )}
+
+      {confirmed && !cancelled && (checklistOpen || checklists.length > 0) && (
+        <div className="mb-6 rounded-xl border bg-card p-4">
+          <ChecklistPanel
+            shiftId={shift.id}
+            checklists={checklists}
+            canStart={checklistOpen}
+            readOnly={!checklistOpen}
+            path={`/my-shifts/${shift.id}`}
+            required={supportType?.requires_checklist}
           />
         </div>
       )}

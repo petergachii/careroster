@@ -65,6 +65,7 @@ test.describe("accessibility and layout", () => {
 
   test("sign-in form can be completed with the keyboard", async ({ page }) => {
     await page.goto("/login");
+    await page.waitForLoadState("networkidle"); // let the form hydrate before typing
     await page.getByLabel("Email").focus();
     await page.keyboard.type("a@example.com");
     await page.keyboard.press("Tab");

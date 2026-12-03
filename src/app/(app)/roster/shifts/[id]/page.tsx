@@ -35,6 +35,8 @@ import {
 } from "./allocation-panel";
 import { ShiftActions } from "./shift-actions";
 import { AttendanceCard, type AttendanceRow, type ExceptionRow } from "./attendance-card";
+import { ChecklistPanel } from "@/components/checklist-panel";
+import { loadShiftChecklists } from "@/lib/checklists";
 
 export const metadata: Metadata = { title: "Shift" };
 
@@ -49,7 +51,7 @@ export default async function ShiftPage({
 
   const { data: s } = await supabase
     .from("shifts")
-    .select("*, support_types(name), service_locations(name)")
+    .select("*, support_types(name, requires_checklist), service_locations(name)")
     .eq("id", id)
     .eq("organisation_id", organisationId)
     .maybeSingle();
@@ -138,8 +140,12 @@ export default async function ShiftPage({
   const contact = (profiles ?? []).find((p) => p.id === s.contact_user_id);
   const one = <T,>(v: T | T[] | null) => (Array.isArray(v) ? v[0] : v) ?? null;
   const supportType = one(
-    s.support_types as { name: string } | { name: string }[] | null,
+    s.support_types as
+      | { name: string; requires_checklist: boolean }
+      | { name: string; requires_checklist: boolean }[]
+      | null,
   );
+  const checklists = await loadShiftChecklists(id, timezone);
   const serviceLocation = one(
     s.service_locations as { name: string } | { name: string }[] | null,
   );
@@ -422,6 +428,20 @@ export default async function ShiftPage({
                   exceptions={exceptionRows}
                   canEdit={can(role, "shifts.allocate")}
                   started={new Date(s.starts_at) < new Date()}
+                />
+              </CardContent>
+            </Card>
+          )}
+          {s.status !== "draft" && s.status !== "cancelled" && (
+            <Card>
+              <CardContent>
+                <ChecklistPanel
+                  shiftId={id}
+                  checklists={checklists}
+                  canStart={["in_progress", "completed"].includes(s.status)}
+                  readOnly
+                  path={`/roster/shifts/${id}`}
+                  required={supportType?.requires_checklist}
                 />
               </CardContent>
             </Card>

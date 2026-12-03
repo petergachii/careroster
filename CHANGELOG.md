@@ -10,6 +10,15 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.0.8 — Phase 2 Stage 3: shift checklists (3 Dec 2026)
+- Administrators create checklists for a support type, a participant, or both (Settings → Checklists)
+- Tasks can require an explanation when not completed, and can be limited to workers holding a credential (e.g. medication)
+- The checklist is copied onto the shift when work starts (a snapshot), so later template edits never change past shifts
+- Workers answer each task: completed, not completed, not applicable, participant declined or unable to complete, with optional observations; open from clock-in until 12 hours after clock-out
+- Only workers confirmed on the shift see its checklist; coordinators see the answers, who gave them and when
+- Shift page warns when a support type requires a checklist and none was started
+- Migration 0016; 8 new database tests
+
 ## 1.0.7 — Phase 2 Stage 2: shift attendance (3 Dec 2026)
 - Clock in / clock out on the worker's phone, with server time, from 60 minutes before the start until the scheduled finish
 - A reason is required when more than 10 minutes late or leaving more than 10 minutes early; both are recorded as exceptions
