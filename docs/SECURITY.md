@@ -69,6 +69,12 @@ migrations in Postgres (PGlite) and act as real users:
 The isolation tests were mutation-checked: replacing a participant policy with
 `using (true)` makes three tests fail.
 
+### Hardening (Stage 5)
+- Read policies on the four highest-volume tables were rewritten as set lookups (migration 0011). The rules are identical; five new tests pin the edge cases (declined offers, suspended members, the participant window, unfiltered reads).
+- CI runs the full database security suite and accessibility lint on every push.
+- **Supabase advisor findings accepted by design:** the `SECURITY DEFINER` functions callable by signed-in users are the intended API (`create_organisation`, `assign_worker`, `save_shift`, etc.). Each checks the caller's role and organisation itself, and direct table writes they protect are blocked by RLS. `get_invitation` is callable signed-out on purpose so the invite page can show who the invitation is for; given the full 64-character token, it returns only the organisation name, role, invited email and whether the invitation is open, accepted, revoked or expired. Tokens can't be guessed or enumerated. Unused-index notices reflect the tiny current data volume.
+- **Open advisor finding that needs you:** leaked-password protection (Supabase dashboard setting).
+
 ## Known risks and follow-ups
 1. **Leaked-password protection, MFA and rate limits** are Supabase project settings. Turn them on before go-live (see DEPLOYMENT.md).
 2. **Certificate document uploads** are not built yet. When they are, they need a *private* bucket (unlike logos) with signed URLs.

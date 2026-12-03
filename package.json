@@ -9,7 +9,10 @@
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "db:test": "vitest run tests/db"
+    "db:test": "vitest run tests/db",
+    "e2e": "playwright test e2e/public.spec.ts",
+    "e2e:journeys": "playwright test e2e/journeys.spec.ts --project=desktop",
+    "db:perf": "PERF=1 vitest run tests/perf"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.22",
@@ -42,7 +45,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@electric-sql/pglite": "^0.6.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.7",
     "@types/react": "^19",

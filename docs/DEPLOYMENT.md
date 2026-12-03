@@ -37,7 +37,7 @@ npm run typecheck && npm run lint
 |---|---|
 | Supabase project | `careroster`, ref `ajcddpnprpfzmdvmrbmz`, region ap-southeast-2 (Sydney) |
 | Supabase URL | `https://ajcddpnprpfzmdvmrbmz.supabase.co` |
-| Migrations applied | 0001–0006 (all) |
+| Migrations applied | 0001–0012 (all) |
 | Vercel project | `careroster` (`prj_RB6FtaMnRHzXJyBAdTQTl5Mx9pde`), team petergachii's projects |
 | Vercel Git link | `petergachii/careroster`, production branch `main` (pushing to `main` deploys) |
 | Vercel env vars | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (all environments) |
@@ -49,3 +49,32 @@ npm run typecheck && npm run lint
 Still to do by hand in the Supabase dashboard (no API access for these from here):
 Site URL and redirect URLs (section 1, step 3), password rules and leaked-password
 protection (step 5), and SMTP (step 6).
+
+## 5. Releasing changes safely
+
+`main` deploys to production automatically, and **Preview deployments use the same
+production Supabase project**. So:
+
+1. Work on a branch. Every push runs CI (typecheck, lint, unit + database tests,
+   production build, public end-to-end tests on desktop and mobile) and Vercel builds a preview.
+2. Migrations must be **additive and backward-compatible**: the code currently on
+   `main` must keep working after the migration is applied (new tables/columns are
+   nullable or defaulted; nothing is renamed or dropped in the same release).
+3. Run `npm test` (and `npm run db:perf` if policies changed) locally.
+4. Apply the new migrations to Supabase (MCP `apply_migration` or `supabase db push`),
+   check Advisors, then merge the branch to `main`.
+5. Verify the production deployment and the signed-out redirect (`/dashboard` → `/login`).
+
+### Rollback
+- **Application:** Vercel → Deployments → the previous production deployment →
+  *Instant Rollback* (or `vercel rollback`). This is safe because migrations are additive.
+- **Database:** never roll back by dropping objects that hold data. Write a new
+  forward migration that restores the previous behaviour (e.g. re-create the
+  previous policy definitions, which are in the earlier migration files).
+  Supabase daily backups (Pro plan) / PITR are the last resort for data loss.
+
+### Recommended: a staging Supabase project
+A second (free-tier) Supabase project for previews would let migrations be tested
+before production and enable the signed-in end-to-end journeys. Set the Preview
+environment variables in Vercel to the staging project and keep Production on
+`careroster`.

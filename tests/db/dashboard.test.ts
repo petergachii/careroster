@@ -3,7 +3,7 @@ import { asUser, createTestDb, createUser, orgPayload, type Db } from "./harness
 
 let db: Db;
 let admin: string, coord: string, worker: string, worker2: string, adminB: string;
-let org: string, emp: string, emp2: string, shift: string;
+let org: string, emp: string, shift: string;
 const one = async <T>(tx: Db, sql: string, p: unknown[] = []) => (await tx.query<T>(sql, p)).rows[0];
 
 beforeAll(async () => {
@@ -18,7 +18,7 @@ beforeAll(async () => {
   await asUser(db, admin, async (tx) => {
     await tx.query("insert into public.organisation_memberships (organisation_id, user_id, role) values ($1,$2,'coordinator'),($1,$3,'support_worker'),($1,$4,'support_worker')", [org, coord, worker, worker2]);
     emp = (await one<{ id: string }>(tx, "insert into public.employees (organisation_id, user_id, first_name, last_name, ndis_screening_status, ndis_screening_expiry) values ($1,$2,'Wes','W','cleared','2030-01-01') returning id", [org, worker])).id;
-    emp2 = (await one<{ id: string }>(tx, "insert into public.employees (organisation_id, user_id, first_name, last_name, ndis_screening_status, ndis_screening_expiry) values ($1,$2,'Oli','O','cleared','2030-01-01') returning id", [org, worker2])).id;
+    await tx.query("insert into public.employees (organisation_id, user_id, first_name, last_name, ndis_screening_status, ndis_screening_expiry) values ($1,$2,'Oli','O','cleared','2030-01-01') returning id", [org, worker2]);
   });
   // A shift 3 days out; worker assigned by admin override (no availability recorded).
   shift = await asUser(db, coord, async (tx) =>

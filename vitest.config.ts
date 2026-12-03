@@ -5,6 +5,7 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   test: {
     include: ["tests/**/*.test.ts", "src/**/*.test.ts"],
+    exclude: process.env.PERF ? [] : ["tests/perf/**"],
     testTimeout: 30_000,
     hookTimeout: 60_000,
     fileParallelism: false,

@@ -21,7 +21,10 @@ Apply the database migrations first. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md
 | `npm run build` | Production build |
 | `npm test` | All tests: unit + database security (runs Postgres in-process, no setup) |
 | `npm run db:test` | Database security tests only |
-| `npm run typecheck` / `npm run lint` | Static checks |
+| `npm run typecheck` / `npm run lint` | Static checks (lint includes accessibility rules) |
+| `npm run db:perf` | RLS performance check on ~50,000 seeded shifts |
+| `npm run e2e` | Public end-to-end tests, desktop and mobile (run `npm run build` first) |
+| `npm run e2e:journeys` | Signed-in journeys (staging only; see `e2e/journeys.spec.ts`) |
 
 ## How it's built
 - **Tenant isolation lives in the database.** Every table has Row Level
@@ -41,7 +44,8 @@ Apply the database migrations first. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md
 - [Database](docs/DATABASE.md): ER diagram, tables, constraints, indexes
 - [Security](docs/SECURITY.md): controls, tests, known risks
 - [Roadmap](docs/ROADMAP.md): stages and scope
-- [Deployment](docs/DEPLOYMENT.md): Supabase, Vercel and local setup
+- [Deployment](docs/DEPLOYMENT.md): Supabase, Vercel, local setup, release and rollback
+- [Testing](docs/TESTING.md): what is tested, how to run it, performance results
 
 ## Project layout
 ```

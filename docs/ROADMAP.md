@@ -42,14 +42,14 @@ uploads for certificates.
 - Delivered: migration 0010 applied to production; 72 automated tests (49 database, 23 unit)
 - Decisions: notifications are in-app only (no email/SMS yet); administrators see org totals and the audit trail, coordinators see conflicts and recent shift changes instead
 
-## Stage 5 — Testing and hardening
-- Extend DB tests to Stage 2–4 features; add Playwright end-to-end tests for core flows
-- Responsive and accessibility pass (keyboard, contrast, screen reader labels)
-- Performance check of RLS (`explain analyze` on large seeded data)
-- Supabase security and performance advisors clean
-- Final deployment, security and testing documentation
+## Stage 5 — Testing and hardening ✅
+- CI on every push (GitHub Actions): typecheck, lint (incl. full jsx-a11y rules), 77 unit + database tests, production build, 36 public end-to-end tests (desktop + mobile, axe accessibility, no sideways scrolling, keyboard)
+- RLS performance check on 50,000 seeded shifts; fixed a per-row policy cost (1,775 ms → 12 ms) in migration 0011
+- Advisors: foreign-key indexes added (0012); remaining security notices are the intended RPC API (documented in SECURITY.md) plus leaked-password protection (dashboard setting)
+- Docs: TESTING.md, release and rollback procedure in DEPLOYMENT.md
+- Not done: signed-in end-to-end journeys are written but need a staging Supabase project to run
 
-## Phase 2 — Workforce operations (planned; starts after Stage 5)
+## Phase 2 — Workforce operations (see PHASE2_PLAN.md)
 
 Inspection on 3 Dec 2026 found Phase 1 Stage 1 complete and Stages 2–4 outstanding, so
 Phase 1 is being finished first. Phase 2 reuses the Phase 1 tables (shifts,
