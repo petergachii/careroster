@@ -1,8 +1,12 @@
 import { z } from "zod";
 
 /** Standard result for server actions used by forms. */
+export type Conflict = { code: string; message: string; shift_id?: string; employee_id?: string };
+
 export type ActionResult = {
   ok?: boolean;
+  /** Scheduling conflicts returned by the database (SCHEDULING_CONFLICT). */
+  conflicts?: Conflict[];
   error?: string;
   message?: string;
   fieldErrors?: Record<string, string[] | undefined>;
@@ -39,3 +43,13 @@ export const optionalDate = z
   .optional()
   .transform((v) => (v ? v : null))
   .refine((v) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v), "Enter a valid date");
+
+/** Extract conflicts from a SCHEDULING_CONFLICT error raised by the database. */
+export function conflictsFrom(error: { message?: string; details?: string | null } | null): Conflict[] | null {
+  if (!error || error.message !== "SCHEDULING_CONFLICT") return null;
+  try {
+    return JSON.parse(error.details ?? "[]") as Conflict[];
+  } catch {
+    return [];
+  }
+}

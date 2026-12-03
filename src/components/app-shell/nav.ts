@@ -12,15 +12,15 @@ export type NavItem = {
   stage: 1 | 2 | 3 | 4;
 };
 
-export const CURRENT_STAGE = 2;
+export const CURRENT_STAGE = 3;
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, permission: null, stage: 1 },
   { href: "/roster", label: "Roster", icon: CalendarDays, permission: "shifts.view_all", stage: 3 },
-  { href: "/my-shifts", label: "My shifts", icon: CalendarDays, permission: "shifts.respond", stage: 3 },
+  { href: "/my-shifts", label: "My shifts", icon: CalendarDays, permission: "shifts.respond", stage: 4 },
   { href: "/participants", label: "Participants", icon: UserRound, permission: "participants.view", stage: 2 },
   { href: "/employees", label: "Employees", icon: Users, permission: "employees.view", stage: 2 },
-  { href: "/availability", label: "Availability", icon: Clock, permission: "availability.manage_own", stage: 3 },
+  { href: "/availability", label: "Availability", icon: Clock, permission: null, stage: 3 },
   { href: "/settings/users", label: "Users", icon: UserCog, permission: "users.manage", stage: 2 },
   { href: "/settings", label: "Settings", icon: Settings, permission: "organisation.update", stage: 2 },
 ];

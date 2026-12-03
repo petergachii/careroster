@@ -27,6 +27,8 @@
 | File storage | Logo bucket accepts PNG/JPG/WebP up to 1 MB; only that organisation's administrators can write to its folder (`<organisation_id>/…`) | `0007` storage policies |
 | Audit | Append-only, written by triggers; administrators can read but nobody can write directly; override and cancellation reasons recorded | `audit_logs` |
 | Leave approval | Trigger stops workers approving their own leave | `guard_unavailability` |
+| Conflict checks can't be bypassed | Allocations are created only through `assign_worker`; assignments have no direct insert/update rights; a trigger re-runs conflict detection whenever a staffed shift's time changes, however the change arrives (form, calendar, or direct API call). Only administrators can override, with a recorded reason | `0005`, `0008` |
+| Drafts stay private | Workers can't be allocated (or notified) until a shift is published | `0009` |
 | Error handling | User-facing errors are generic; database details stay in server logs | actions, `error.tsx` |
 | Data residency | Plan to host Supabase in `ap-southeast-2` (Sydney) | Deployment |
 

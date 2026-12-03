@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { InviteForm } from "../../settings/users/invite-form";
 import { ActiveToggle, CertificationsPanel, QualificationsPanel } from "./panels";
+import { TimeAway, WeeklyAvailability } from "../../availability/availability-editor";
+import { loadAvailability } from "../../availability/data";
 
 export const metadata: Metadata = { title: "Employee" };
 
@@ -41,6 +43,7 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[id
       : Promise.resolve({ data: null }),
   ]);
   if (!e) notFound();
+  const availability = await loadAvailability(id, timezone);
 
   const name = `${e.first_name} ${e.last_name}`;
   const address = [e.address_line1, [e.suburb, e.state, e.postcode].filter(Boolean).join(" ")].filter(Boolean).join(", ");
@@ -156,6 +159,25 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[id
             )}
           </Card>
         </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Weekly availability</CardTitle>
+            <CardDescription>Used for conflict checks when rostering.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <WeeklyAvailability employeeId={id} data={availability} canEdit={canManage} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Leave and unavailable dates</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <TimeAway employeeId={id} data={availability} canEdit={canManage} canRemoveApproved />
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader>

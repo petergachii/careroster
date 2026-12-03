@@ -108,4 +108,10 @@ providers. Isolation rests on four things:
 - Weekly availability is stored as local wall-clock times. Conflict detection
   converts the shift into the org's local time and checks each local-day segment,
   so daylight-saving changes and overnight shifts are handled correctly.
-- The UI will format every time with the organisation's zone, not the browser's.
+- The UI formats every time in the organisation's zone, not the browser's (`src/lib/tz.ts`).
+- The roster calendar runs in "floating" wall-clock time (FullCalendar `timeZone: "UTC"`): the
+  server sends local times without an offset and receives local times back when a shift is
+  dragged; Postgres converts them with `AT TIME ZONE <org zone>`. A coordinator in Perth
+  rostering for a Sydney provider therefore sees and edits Sydney times.
+- Recurring series are generated in SQL from local dates, so a 10:00 shift stays at 10:00 across
+  daylight-saving changes (tested across 4 April 2027).

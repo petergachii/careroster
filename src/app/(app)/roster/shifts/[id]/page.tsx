@@ -1,0 +1,183 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { CalendarClock, Copy, MapPin, Pencil, Repeat, Users } from "lucide-react";
+import { requireOrgSession } from "@/lib/auth/session";
+import { can } from "@/lib/auth/permissions";
+import { createClient } from "@/lib/supabase/server";
+import { label } from "@/lib/domain";
+import { formatDateTime, fullName } from "@/lib/format";
+import { formatShiftTime, toLocalParts } from "@/lib/tz";
+import { PageHeader } from "@/components/page-header";
+import { StatusBadge } from "@/components/status-badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AllocationPanel, type Allocation, type Candidate } from "./allocation-panel";
+import { ShiftActions } from "./shift-actions";
+
+export const metadata: Metadata = { title: "Shift" };
+
+export default async function ShiftPage({ params }: PageProps<"/roster/shifts/[id]">) {
+  const { id } = await params;
+  const session = await requireOrgSession();
+  if (!can(session.active.role, "shifts.view_all")) redirect("/dashboard");
+  const { organisationId, timezone, role } = session.active;
+  const supabase = await createClient();
+
+  const { data: s } = await supabase.from("shifts").select("*").eq("id", id).eq("organisation_id", organisationId).maybeSingle();
+  if (!s) notFound();
+
+  const editable = !["cancelled", "completed"].includes(s.status);
+  const [{ data: sp }, { data: notes }, { data: assignments }, { data: candidates }] = await Promise.all([
+    supabase.from("shift_participants").select("participant_id, participants(id, first_name, last_name, preferred_name)").eq("shift_id", id),
+    supabase.from("shift_internal_notes").select("notes").eq("shift_id", id).maybeSingle(),
+    supabase
+      .from("shift_assignments")
+      .select("id, status, offered_at, responded_at, decline_reason, override_reason, conflicts, employees(id, first_name, last_name)")
+      .eq("shift_id", id)
+      .order("created_at"),
+    editable ? supabase.rpc("suggest_workers", { p_shift: id }) : Promise.resolve({ data: [] }),
+  ]);
+
+  type P = { id: string; first_name: string; last_name: string; preferred_name: string | null };
+  const people = (sp ?? []).map((r: { participants: P | P[] | null }) => (Array.isArray(r.participants) ? r.participants[0] : r.participants)).filter(Boolean) as P[];
+  type E = { id: string; first_name: string; last_name: string };
+  const allocations: Allocation[] = (assignments ?? []).map((a: Record<string, unknown>) => {
+    const e = (Array.isArray(a.employees) ? a.employees[0] : a.employees) as E;
+    return {
+      id: a.id as string,
+      status: a.status as string,
+      employeeId: e?.id,
+      name: e ? `${e.first_name} ${e.last_name}` : "Unknown",
+      when: (a.responded_at ?? a.offered_at) ? formatDateTime((a.responded_at ?? a.offered_at) as string, timezone) : null,
+      declineReason: (a.decline_reason as string | null) ?? null,
+      overrideReason: (a.override_reason as string | null) ?? null,
+    };
+  });
+  const live = allocations.filter((a) => ["offered", "assigned", "accepted"].includes(a.status));
+  const time = formatShiftTime(s.starts_at, s.ends_at, timezone);
+  const address = [s.address_line1, [s.suburb, s.state, s.postcode].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+
+  return (
+    <>
+      <PageHeader
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            {s.title} <StatusBadge value={s.status} />
+          </span>
+        }
+        description={label(s.category)}
+        crumbs={[{ label: "Roster", href: `/roster?date=${toLocalParts(s.starts_at, timezone).date}` }, { label: s.title }]}
+        actions={
+          can(role, "shifts.manage") && (
+            <>
+              {editable && (
+                <Button asChild variant="outline">
+                  <Link href={`/roster/shifts/${id}/edit`}>
+                    <Pencil /> Edit
+                  </Link>
+                </Button>
+              )}
+              <Button asChild variant="outline">
+                <Link href={`/roster/shifts/new?duplicate=${id}`}>
+                  <Copy /> Duplicate
+                </Link>
+              </Button>
+              <ShiftActions shiftId={id} status={s.status} hasWorkers={live.length > 0} />
+            </>
+          )
+        }
+      />
+
+      {s.status === "cancelled" && (
+        <p className="mb-6 rounded-lg border bg-muted/40 p-4 text-sm">
+          Cancelled {formatDateTime(s.cancelled_at, timezone)}
+          {s.cancelled_reason && <> — {s.cancelled_reason}</>}
+        </p>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
+        <div className="grid content-start gap-6">
+          <Card>
+            <CardContent className="grid gap-4 text-sm">
+              <div className="flex gap-3">
+                <CalendarClock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <div>
+                  <div className="font-medium">{time.day}</div>
+                  <div className="text-muted-foreground">{time.range}</div>
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <Users className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <div>
+                  {people.length ? (
+                    people.map((p) => (
+                      <Link key={p.id} href={`/participants/${p.id}`} className="block text-primary hover:underline">
+                        {fullName(p)}
+                      </Link>
+                    ))
+                  ) : (
+                    <span className="text-muted-foreground">No participants</span>
+                  )}
+                  <div className="text-muted-foreground">
+                    {s.required_workers} worker{s.required_workers > 1 ? "s" : ""} needed
+                  </div>
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <div>
+                  <div>{s.location_name ?? "No location set"}</div>
+                  {address && <div className="text-muted-foreground">{address}</div>}
+                </div>
+              </div>
+              {s.recurrence_id && (
+                <div className="flex gap-3 text-muted-foreground">
+                  <Repeat className="mt-0.5 size-4 shrink-0" aria-hidden /> Part of a repeating series
+                </div>
+              )}
+            </CardContent>
+          </Card>
+          {(s.description || notes?.notes) && (
+            <Card>
+              <CardContent className="grid gap-4 text-sm">
+                {s.description && (
+                  <div>
+                    <div className="font-medium">Description</div>
+                    <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{s.description}</p>
+                  </div>
+                )}
+                {notes?.notes && (
+                  <div>
+                    <div className="font-medium">Internal notes</div>
+                    <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{notes.notes}</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Workers</CardTitle>
+            <CardDescription>
+              {live.length} of {s.required_workers} allocated. Offers wait for the worker to accept; assignments are confirmed
+              straight away.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AllocationPanel
+              shiftId={id}
+              editable={editable && s.status !== "draft" && can(role, "shifts.allocate")}
+              isDraft={s.status === "draft"}
+              canOverride={can(role, "shifts.override_conflicts")}
+              allocations={allocations}
+              candidates={(candidates ?? []) as Candidate[]}
+            />
+          </CardContent>
+        </Card>
+      </div>
+    </>
+  );
+}

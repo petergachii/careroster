@@ -10,6 +10,8 @@ Migrations live in `supabase/migrations/` and are the source of truth:
 | `…0004_triggers_audit_notifications.sql` | `updated_at`, new-user profile, guards, audit, shift status sync, notifications |
 | `…0005_rpc.sql` | `create_organisation`, `get_shift_conflicts`, `assign_worker`, `respond_to_shift_offer`, `cancel_shift` |
 | `…0006_policy_and_index_tuning.sql` | Splits combined write policies (one policy per read) and indexes the tenant foreign keys |
+| `…0008_rostering.sql` | `save_shift` (single or recurring, local times converted in the org's zone), `reschedule_shift`, `remove_assignment`, `suggest_workers`; guard trigger re-checking conflicts whenever a staffed shift moves |
+| `…0009_availability_tweaks.sql` | Workers can delete their own unavailable dates; allocation blocked on draft shifts |
 | `…0007_invitations_and_storage.sql` | `invitations` table and functions (`create_invitation`, `get_invitation`, `accept_invitation`, `revoke_invitation`, `list_members`); `organisation-logos` storage bucket and policies |
 
 ## Entity relationships

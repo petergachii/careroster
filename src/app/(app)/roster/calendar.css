@@ -1,0 +1,71 @@
+/* FullCalendar themed with CareRoster tokens. */
+.roster-calendar {
+  --fc-border-color: var(--border);
+  --fc-page-bg-color: var(--card);
+  --fc-neutral-bg-color: var(--muted);
+  --fc-today-bg-color: color-mix(in oklch, var(--primary) 7%, transparent);
+  --fc-now-indicator-color: var(--destructive);
+  --fc-event-text-color: white;
+  --fc-button-bg-color: var(--card);
+  --fc-button-border-color: var(--border);
+  --fc-button-text-color: var(--foreground);
+  --fc-button-hover-bg-color: var(--accent);
+  --fc-button-hover-border-color: var(--border);
+  --fc-button-active-bg-color: var(--primary);
+  --fc-button-active-border-color: var(--primary);
+  --fc-list-event-hover-bg-color: var(--muted);
+  font-size: 0.875rem;
+}
+.roster-calendar .fc .fc-button {
+  font-size: 0.8125rem;
+  padding: 0.35rem 0.7rem;
+  box-shadow: none !important;
+}
+.roster-calendar .fc .fc-button-primary:not(:disabled).fc-button-active {
+  color: var(--primary-foreground);
+}
+.roster-calendar .fc .fc-toolbar-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.roster-calendar .fc .fc-toolbar {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.roster-calendar {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.roster-calendar .fc-list-event-title,
+.roster-calendar .fc-list-day-cushion {
+  white-space: normal;
+}
+@media (max-width: 767px) {
+  .roster-calendar .fc .fc-toolbar-title {
+    font-size: 0.95rem;
+  }
+  .roster-calendar .fc-list-event-time {
+    white-space: normal;
+    width: 5.5rem;
+  }
+}
+.roster-calendar .fc-event {
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 1px 3px;
+}
+.roster-calendar .fc-daygrid-event {
+  white-space: normal;
+}
+.roster-calendar .shift-draft {
+  opacity: 0.8;
+  border-style: dashed !important;
+}
+.roster-calendar .shift-cancelled {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.roster-calendar .fc-list-event-dot {
+  border-color: var(--fc-event-bg-color) !important;
+}

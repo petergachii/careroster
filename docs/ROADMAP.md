@@ -25,17 +25,19 @@ Not in Stage 2 (moved later): sending invitation emails automatically (needs SMT
 server-side email sender; links are copied and sent by the administrator for now), document
 uploads for certificates.
 
-## Stage 3 — Rostering
+## Stage 3 — Rostering ✅
 - Shift create/edit/duplicate/cancel/delete-draft, with categories and statuses
 - Recurring shifts (generate occurrences in the organisation's time zone; edit this one or the series)
 - Allocation dialog showing live conflict warnings (`get_shift_conflicts`) and an admin override with reason
 - Worker availability screens (weekly pattern, unavailable dates, leave requests and approval)
 - FullCalendar: day/week/month views, filters (employee, participant, location, status), drag-and-drop with re-validation, list view, status colours, responsive
+- Delivered: migrations 0008–0009 applied to production; 67 automated tests (44 database, 23 unit)
+- Decisions: drafts can't have workers allocated until published; a repeating series is created as individual shifts that are edited one at a time (series-wide edit is not built); a series is capped at 366 shifts / one year
 
 ## Stage 4 — Dashboards and notifications
 - Administrator, coordinator and worker dashboards (live queries, no hard-coded numbers)
 - Notification centre (list, mark read, realtime badge via Supabase Realtime)
-- Worker "My shifts": accept/decline offers
+- Worker "My shifts": accept/decline offers (the database side, `respond_to_shift_offer`, already exists and is tested)
 
 ## Stage 5 — Testing and hardening
 - Extend DB tests to Stage 2–4 features; add Playwright end-to-end tests for core flows
