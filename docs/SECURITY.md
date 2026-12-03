@@ -60,6 +60,12 @@ migrations in Postgres (PGlite) and act as real users:
 - Cancelling notifies allocated workers.
 - Sensitive values are never written to the audit log.
 
+### Dashboards and notifications (Stage 4)
+- Dashboard figures are ordinary queries through RLS, so a coordinator or worker can only count what they can already read. Nothing is cached across users.
+- `upcoming_conflicts` is SECURITY DEFINER but checks `private.is_manager(p_org)` first; workers get an error.
+- Realtime applies RLS to `notifications`, so each user only receives their own rows. `mark_notifications_read` only touches the caller's rows.
+- Workers see participant support details on a shift only once they are assigned or have accepted it, not while it is only offered.
+
 The isolation tests were mutation-checked: replacing a participant policy with
 `using (true)` makes three tests fail.
 

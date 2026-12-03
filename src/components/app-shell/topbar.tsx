@@ -1,7 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
-import { Bell, Building2, Check, ChevronsUpDown, LogOut } from "lucide-react";
+import { Building2, Check, ChevronsUpDown, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -15,16 +15,19 @@ import { ROLE_LABELS, type Role } from "@/lib/auth/permissions";
 import { initials } from "@/lib/utils";
 import { signOut } from "@/app/(auth)/actions";
 import { switchOrganisation } from "@/app/(app)/actions";
+import { NotificationBell } from "./notification-bell";
 
 type Org = { organisationId: string; organisationName: string; role: Role };
 
 export function Topbar({
+  userId,
   fullName,
   email,
   active,
   memberships,
   unreadCount,
 }: {
+  userId: string;
   fullName: string;
   email: string;
   active: Org;
@@ -59,14 +62,7 @@ export function Topbar({
       </DropdownMenu>
 
       <div className="ml-auto flex items-center gap-1">
-        <Button variant="ghost" size="icon" className="relative" aria-label={`Notifications, ${unreadCount} unread`} title="Notifications">
-          <Bell />
-          {unreadCount > 0 && (
-            <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] leading-4 font-semibold text-white">
-              {unreadCount > 99 ? "99+" : unreadCount}
-            </span>
-          )}
-        </Button>
+        <NotificationBell userId={userId} organisationId={active.organisationId} initialCount={unreadCount} />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

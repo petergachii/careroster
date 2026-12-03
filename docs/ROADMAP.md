@@ -34,10 +34,13 @@ uploads for certificates.
 - Delivered: migrations 0008–0009 applied to production; 67 automated tests (44 database, 23 unit)
 - Decisions: drafts can't have workers allocated until published; a repeating series is created as individual shifts that are edited one at a time (series-wide edit is not built); a series is capped at 366 shifts / one year
 
-## Stage 4 — Dashboards and notifications
+## Stage 4 — Dashboards and notifications ✅
 - Administrator, coordinator and worker dashboards (live queries, no hard-coded numbers)
-- Notification centre (list, mark read, realtime badge via Supabase Realtime)
-- Worker "My shifts": accept/decline offers (the database side, `respond_to_shift_offer`, already exists and is tested)
+- Notification centre (list, mark one/all read, realtime unread badge and toast via Supabase Realtime)
+- Worker "My shifts": offers, today, coming up, recent; accept/decline; shift detail with support info shown only once assigned/accepted
+- Upcoming conflicts (`upcoming_conflicts`): allocated workers whose situation changed after allocation (e.g. leave approved later)
+- Delivered: migration 0010 applied to production; 72 automated tests (49 database, 23 unit)
+- Decisions: notifications are in-app only (no email/SMS yet); administrators see org totals and the audit trail, coordinators see conflicts and recent shift changes instead
 
 ## Stage 5 — Testing and hardening
 - Extend DB tests to Stage 2–4 features; add Playwright end-to-end tests for core flows
