@@ -9,6 +9,7 @@ Migrations live in `supabase/migrations/` and are the source of truth:
 | `…0003_rls.sql` | Helper functions, grants, RLS policies |
 | `…0004_triggers_audit_notifications.sql` | `updated_at`, new-user profile, guards, audit, shift status sync, notifications |
 | `…0005_rpc.sql` | `create_organisation`, `get_shift_conflicts`, `assign_worker`, `respond_to_shift_offer`, `cancel_shift` |
+| `…0006_policy_and_index_tuning.sql` | Splits combined write policies (one policy per read) and indexes the tenant foreign keys |
 
 ## Entity relationships
 

@@ -30,7 +30,7 @@
 
 ## Testing (Stage 1, all passing)
 
-`npm test` runs 28 tests in about 3 seconds. 17 database tests run the real
+`npm test` runs 29 tests in about 3 seconds. 18 database tests run the real
 migrations in Postgres (PGlite) and act as real users:
 
 **Tenant isolation**
@@ -43,6 +43,7 @@ migrations in Postgres (PGlite) and act as real users:
 - Coordinators can't create employees or read audit logs.
 - Workers see no shifts, participants or colleagues until they are allocated.
 - Workers can't create assignments directly or through the RPC.
+- Nobody, coordinators included, can edit an assignment directly to skip the conflict checks.
 - The last administrator can't be demoted.
 - Workers can't approve their own leave.
 

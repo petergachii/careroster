@@ -237,6 +237,25 @@ describe("role permissions", () => {
     ).rejects.toThrow(/Shift not found/);
   });
 
+  it("nobody can edit an assignment directly to skip conflict checks", async () => {
+    // Seed an assignment as the database owner, then try to change it as a coordinator.
+    await db.query(
+      "insert into public.shift_assignments (organisation_id, shift_id, employee_id, status) values ($1,$2,$3,'declined')",
+      [id.orgA, id.shiftLate, id.empW2],
+    );
+    const upd = await asUser(db, u.coordA, (tx) =>
+      tx.query("update public.shift_assignments set status = 'assigned', employee_id = $2 where shift_id = $1", [
+        id.shiftLate,
+        id.empW1,
+      ]),
+    );
+    expect(upd.affectedRows).toBe(0);
+    const row = await one<{ status: string }>(db, "select status from public.shift_assignments where shift_id = $1", [id.shiftLate]);
+    expect(row.status).toBe("declined");
+    await db.query("delete from public.shift_assignments where shift_id = $1", [id.shiftLate]);
+    await db.query("update public.shifts set status = 'open' where id = $1", [id.shiftLate]);
+  });
+
   it("an organisation always keeps an administrator", async () => {
     await expect(
       asUser(db, u.adminA, (tx) =>

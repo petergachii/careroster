@@ -10,7 +10,8 @@ Each stage ends with a working app, passing tests and a stage report.
 - Supabase Auth: sign up, sign in, email confirmation, password reset, sign out
 - Organisation onboarding (RHF + Zod, server-validated)
 - RBAC map; authenticated app shell (sidebar, top bar, organisation switcher, profile menu, unread count)
-- 28 automated tests (17 database security, 11 unit)
+- 29 automated tests (18 database security, 11 unit)
+- Live Supabase project (Sydney) with all 6 migrations applied; security and performance advisors reviewed
 
 ## Stage 2 — Core management
 - Organisation settings (edit details, logo upload to Supabase Storage with tenant-scoped storage policies)

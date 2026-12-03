@@ -252,12 +252,11 @@ create policy sin_all on public.shift_internal_notes for all to authenticated
   using (private.is_manager(organisation_id)) with check (private.is_manager(organisation_id));
 
 -- Assignments are CREATED only through public.assign_worker() (which runs
--- conflict detection) and RESPONDED TO only through
--- public.respond_to_shift_offer(). Direct inserts are therefore not allowed.
+-- conflict detection) and CHANGED only through public.respond_to_shift_offer()
+-- and public.cancel_shift(). There are no insert or update policies, so nobody
+-- (managers included) can edit an assignment directly and skip the checks.
 create policy sa_select on public.shift_assignments for select to authenticated
   using (private.is_manager(organisation_id) or employee_id = private.current_employee_id(organisation_id));
-create policy sa_update on public.shift_assignments for update to authenticated
-  using (private.is_manager(organisation_id)) with check (private.is_manager(organisation_id));
 create policy sa_delete on public.shift_assignments for delete to authenticated
   using (private.is_manager(organisation_id));
 
