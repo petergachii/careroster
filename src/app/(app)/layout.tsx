@@ -1,0 +1,58 @@
+import { Suspense } from "react";
+import { requireOrgSession } from "@/lib/auth/session";
+import { createClient } from "@/lib/supabase/server";
+import { Sidebar } from "@/components/app-shell/sidebar";
+import { Topbar } from "@/components/app-shell/topbar";
+
+/**
+ * Everything in the app depends on who is signed in, so the authenticated
+ * shell streams in behind a Suspense boundary (required with Cache
+ * Components). Nothing user-specific is cached on the server.
+ */
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<ShellSkeleton />}>
+      <AuthedShell>{children}</AuthedShell>
+    </Suspense>
+  );
+}
+
+async function AuthedShell({ children }: { children: React.ReactNode }) {
+  const session = await requireOrgSession();
+  const supabase = await createClient();
+  const { count } = await supabase
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .eq("organisation_id", session.active.organisationId)
+    .is("read_at", null);
+
+  return (
+    <div className="flex h-svh overflow-hidden">
+      <Sidebar role={session.active.role} organisationName={session.active.organisationName} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Topbar
+          fullName={session.fullName}
+          email={session.email}
+          active={session.active}
+          memberships={session.memberships}
+          unreadCount={count ?? 0}
+        />
+        <main id="main" className="flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-6xl p-4 sm:p-6 lg:p-8">{children}</div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function ShellSkeleton() {
+  return (
+    <div className="flex h-svh overflow-hidden" aria-busy="true">
+      <div className="hidden w-60 shrink-0 bg-sidebar md:block" />
+      <div className="flex flex-1 flex-col">
+        <div className="h-14 border-b bg-card" />
+        <span className="sr-only">Loading…</span>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,98 @@
+# CareRoster — Database design
+
+Migrations live in `supabase/migrations/` and are the source of truth:
+
+| File | Contents |
+|---|---|
+| `…0001_extensions_and_types.sql` | `private` schema, enum types |
+| `…0002_core_tables.sql` | Tables, keys, constraints, indexes |
+| `…0003_rls.sql` | Helper functions, grants, RLS policies |
+| `…0004_triggers_audit_notifications.sql` | `updated_at`, new-user profile, guards, audit, shift status sync, notifications |
+| `…0005_rpc.sql` | `create_organisation`, `get_shift_conflicts`, `assign_worker`, `respond_to_shift_offer`, `cancel_shift` |
+
+## Entity relationships
+
+```mermaid
+erDiagram
+  organisations ||--o{ organisation_memberships : has
+  auth_users ||--|| user_profiles : has
+  auth_users ||--o{ organisation_memberships : joins
+  organisations ||--o{ participants : owns
+  participants ||--|| participant_sensitive_info : "restricted"
+  participants ||--o{ participant_contacts : "emergency contacts"
+  participants ||--o{ participant_preferred_workers : prefers
+  organisations ||--o{ employees : employs
+  auth_users |o--o{ employees : "login for"
+  employees ||--o{ employee_qualifications : has
+  employees ||--o{ employee_certifications : "certs & training"
+  employees ||--o{ employee_availability : "weekly"
+  employees ||--o{ employee_unavailability : "dates & leave"
+  employees ||--o{ participant_preferred_workers : "preferred by"
+  organisations ||--o{ shift_recurrences : owns
+  shift_recurrences |o--o{ shifts : generates
+  organisations ||--o{ shifts : owns
+  shifts ||--o{ shift_participants : with
+  participants ||--o{ shift_participants : attends
+  shifts ||--|| shift_internal_notes : "managers only"
+  shifts ||--o{ shift_assignments : staffed_by
+  employees ||--o{ shift_assignments : works
+  organisations ||--o{ notifications : scopes
+  organisations ||--o{ audit_logs : records
+```
+
+## Tables
+
+The brief's 14 entities are all present. Five supporting tables were added
+because the requirements need them:
+
+- `participant_sensitive_info`: risk, support requirements and important information, kept separate so it can have **stricter access** than the basic profile.
+- `participant_contacts`: emergency contacts (one-to-many).
+- `participant_preferred_workers`: preferred support workers (many-to-many).
+- `shift_participants`: lets group activities include several participants.
+- `shift_internal_notes`: internal scheduling notes that support workers must not see. Postgres RLS works row by row, so a column can't be hidden per role; a separate table solves that.
+
+| Table | Purpose | Key constraints |
+|---|---|---|
+| `organisations` | Tenant | ABN 11 digits, unique among active orgs; AU state; 4-digit postcode; valid IANA time zone (trigger); `plan`, `plan_limits` for billing |
+| `user_profiles` | One per auth user (global) | PK = `auth.users.id`; created by trigger on sign-up |
+| `organisation_memberships` | User ↔ org with `role` and `status` | Unique (org, user); trigger keeps ≥1 active admin |
+| `participants` | Participant profile | NDIS number 9 digits, unique per org; `status` active/inactive/discharged; `archived_at` |
+| `participant_sensitive_info` | Risk / support requirements | PK = participant; composite FK |
+| `participant_contacts` | Emergency contacts | composite FK |
+| `participant_preferred_workers` | Preferred workers | composite FKs to participant and employee |
+| `employees` | Workforce record; optional `user_id` login | Unique (org, user); screening and WWCC status + expiry |
+| `employee_qualifications` | Qualifications | composite FK |
+| `employee_certifications` | First aid, CPR, other certs, **training records** (`kind`) | expiry ≥ issue |
+| `employee_availability` | Weekly windows in local time | `day_of_week` 0–6 (Sun–Sat); end > start, or end = 00:00 meaning midnight |
+| `employee_unavailability` | Unavailable dates and leave requests | `kind` unavailable/leave; `status` pending/approved/rejected |
+| `shift_recurrences` | Recurrence rule | daily/weekly/fortnightly; end date or count required |
+| `shifts` | A shift | end > start; ≤ 24 h; cancelled ⇒ `cancelled_at`; 10 categories; 9 statuses |
+| `shift_participants` | Participants on a shift | composite FKs; participant `on delete restrict` |
+| `shift_internal_notes` | Coordinator-only notes | composite FK |
+| `shift_assignments` | Worker ↔ shift | Unique (shift, employee); conflicts snapshot and override reason must be set together |
+| `notifications` | In-app notifications | `channel`, `delivered_at` ready for email/SMS/push |
+| `audit_logs` | Append-only audit trail | No FK on `organisation_id`, so history survives deletes |
+
+### Tenant integrity
+Every parent table has `unique (organisation_id, id)`, and every child
+references it with `foreign key (organisation_id, parent_id)`. Postgres therefore
+rejects, for example, assigning Provider B's employee to Provider A's shift,
+even from privileged code. This is covered by a test.
+
+### Indexes
+Indexes cover every foreign-key lookup used by policies, plus the main access paths:
+`shifts (organisation_id, starts_at)`, `shifts (organisation_id, status)`,
+`shift_assignments (employee_id, status)`, availability by `(employee_id, day_of_week)`,
+unavailability by `(employee_id, starts_at, ends_at)`, unread notifications,
+and audit logs by `(organisation_id, created_at desc)`.
+
+### Shift status
+`shifts.status` is kept in step with its assignments by `private.sync_shift_status()`:
+enough assigned workers who have all accepted ⇒ `accepted`; enough assigned ⇒ `assigned`; any offer ⇒ `offered`;
+only declines ⇒ `declined`; otherwise `open` (or stays `draft`). `cancelled`, `completed`
+and `in_progress` are set explicitly and are never overwritten.
+
+### Adding tables later
+Each new tenant table needs: an `organisation_id` column, composite FKs,
+`enable row level security`, policies, and `revoke all … from anon` (Supabase
+grants new tables to `anon` by default). Add a test in `tests/db/`.

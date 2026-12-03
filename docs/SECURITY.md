@@ -1,0 +1,67 @@
+# CareRoster — Security and privacy
+
+> This describes the controls built into Phase 1. It is **not** a claim of
+> compliance with the Privacy Act 1988 (Cth), the Australian Privacy
+> Principles (APPs), or the NDIS Practice Standards. Compliance needs a formal
+> assessment (for example a Privacy Impact Assessment) before you handle real
+> participant data.
+
+## Controls
+
+| Area | Control | Where |
+|---|---|---|
+| Authentication | Supabase Auth (email + password, email confirmation, password recovery). Server verifies identity with `getUser()` / `getClaims()`, never the unverified cookie session | `lib/auth/session.ts`, `lib/supabase/proxy.ts` |
+| Passwords | ≥10 characters, letter + number (also set Supabase's leaked-password protection, see Deployment) | `lib/validation/auth.ts` |
+| Account enumeration | Same message for wrong email or wrong password; same message for password reset whether or not the account exists | `(auth)/actions.ts` |
+| Open redirects | `next` parameter must be a same-site relative path | `safeNextPath()` |
+| Sessions | HTTP-only cookies managed by `@supabase/ssr`, refreshed by `proxy.ts`; sign-out revokes the session | |
+| Tenant isolation | RLS default-deny on every table; composite FKs; RPC role checks | migrations 0002, 0003, 0005 |
+| RBAC | Role checked in the database for every row; TS map mirrors it for UI | `0003_rls.sql`, `permissions.ts` |
+| Least privilege | `anon` has no table access; no service-role key in the app; helper functions live in the non-exposed `private` schema | `0003_rls.sql` |
+| Function safety | All `SECURITY DEFINER` functions pin `search_path = ''` and use schema-qualified names | all migrations |
+| Sensitive participant data | Separate table; workers only see it while assigned or accepted on a current shift; audit log records *which* fields changed, never their values | `participant_sensitive_info`, `audit_row('redact')` |
+| Internal notes | Separate manager-only table | `shift_internal_notes` |
+| Validation | Zod on the client **and again on the server**; Postgres CHECK constraints as the final layer | `lib/validation`, migrations |
+| Injection | Supabase client and RPC use parameterised queries; no SQL is built from strings | |
+| Audit | Append-only, written by triggers; administrators can read but nobody can write directly; override and cancellation reasons recorded | `audit_logs` |
+| Leave approval | Trigger stops workers approving their own leave | `guard_unavailability` |
+| Error handling | User-facing errors are generic; database details stay in server logs | actions, `error.tsx` |
+| Data residency | Plan to host Supabase in `ap-southeast-2` (Sydney) | Deployment |
+
+## Testing (Stage 1, all passing)
+
+`npm test` runs 28 tests in about 3 seconds. 17 database tests run the real
+migrations in Postgres (PGlite) and act as real users:
+
+**Tenant isolation**
+- Signed-out (`anon`) users can't read any table or call any RPC.
+- Provider B reads 0 rows from 9 of Provider A's tables, including direct primary-key lookups and staff profiles.
+- Provider B can't insert into, update, or add itself as admin to Provider A, and can't allocate Provider A's shifts.
+- Cross-tenant references are rejected by foreign keys even for privileged code.
+
+**Permissions**
+- Coordinators can't create employees or read audit logs.
+- Workers see no shifts, participants or colleagues until they are allocated.
+- Workers can't create assignments directly or through the RPC.
+- The last administrator can't be demoted.
+- Workers can't approve their own leave.
+
+**Allocation**
+- An offer notifies the worker and shows the basic participant profile, but not the sensitive information or internal notes.
+- A worker can't answer someone else's offer.
+- Accepting unlocks the sensitive information and notifies the coordinator; Provider B sees no notifications.
+- Overlap, availability (in local time), no-availability and leave conflicts are detected.
+- Conflicts block coordinators. Only administrators can override, and the reason is stored on the assignment and in the audit log.
+- Cancelling notifies allocated workers.
+- Sensitive values are never written to the audit log.
+
+The isolation tests were mutation-checked: replacing a participant policy with
+`using (true)` makes three tests fail.
+
+## Known risks and follow-ups
+1. **Leaked-password protection, MFA and rate limits** are Supabase project settings. Turn them on before go-live (see DEPLOYMENT.md).
+2. **File storage** (logos, certificate scans) arrives in Stage 2. Storage buckets need their own RLS policies keyed on an `organisation_id/…` path prefix.
+3. **Staff invitations** need a server-side call that uses the Supabase secret key. This will be one isolated, admin-checked route handler, kept out of all other code.
+4. **Data retention and deletion** (APP 11.2) are not implemented yet. You need a policy for how long discharged participants' records are kept.
+5. **Audit log reads** of sensitive participant data aren't logged (only writes are). If you need access logging, add an RPC-mediated read path.
+6. **A security review / penetration test** should happen before production use with real participants.

@@ -1,0 +1,111 @@
+# CareRoster — Architecture (Phase 1)
+
+## 1. Requirements analysis
+
+CareRoster is a multi-tenant SaaS for Australian NDIS providers. Phase 1 covers
+organisations, users and roles, participants, employees, rostering (shifts,
+allocation, availability, conflicts, recurrence, calendar), in-app
+notifications and role-specific dashboards.
+
+The requirements that shape the architecture most:
+
+| Requirement | Architectural consequence |
+|---|---|
+| Provider A must never see Provider B's data | Tenant isolation enforced **in Postgres** (RLS + composite foreign keys), not in the app |
+| Three roles with very different access | RBAC checked in the database (policies + RPC role checks), mirrored in TypeScript for UI |
+| Sensitive participant information | Separate table with narrower access rules; never copied into audit logs |
+| Conflict warnings; admin-only override with recorded reason | Allocation happens only through a database function that runs the checks atomically |
+| Scheduling in the organisation's local time | Times stored as `timestamptz` (UTC); availability and display evaluated in the org's IANA time zone |
+| Notifications now in-app, later email/SMS/push | Notifications written by DB triggers; `channel` + `delivered_at` columns ready for a delivery worker |
+| Future billing / plans | `plan` and `plan_limits` on `organisations`; limits can be enforced in RPCs later |
+| Audit important admin actions | Append-only `audit_logs` written by triggers, with optional reason |
+
+### Assumptions I made (change these if wrong)
+- A user can belong to several organisations (e.g. a worker employed by two providers). The UI has an organisation switcher.
+- **Participants are archived, never hard-deleted**; employees are deactivated. Published shifts are cancelled; only drafts can be deleted.
+- Only **administrators** can override conflicts (coordinators see the warnings and must fix them or escalate). This is one line to change if coordinators should be able to override.
+- Support workers see a participant's **basic profile** if they have a live shift with them within 30 days back / 60 days ahead, and **sensitive information** only once they've been assigned or have accepted a shift within 7 days back / 14 days ahead.
+- Organisation sign-up is self-service; staff join by invitation (Stage 2).
+
+## 2. Stack
+
+As specified: Next.js 16 (App Router, TypeScript), Tailwind CSS 4, shadcn/ui,
+Supabase (Postgres, Auth, Storage), Zod, React Hook Form, FullCalendar
+(Stage 3), Vercel, GitHub. No stack changes were needed.
+
+Testing: **Vitest** + **PGlite** (Postgres compiled to WebAssembly). The
+security tests run the real migration files in an in-process Postgres and act
+as real `authenticated` users, so RLS is tested exactly as Supabase evaluates
+it, with no external database and in about 3 seconds.
+
+Notes on Next.js 16:
+- `middleware.ts` is now `proxy.ts`.
+- Cache Components are on: anything that reads the session renders inside a
+  `<Suspense>` boundary. **No user-specific data is cached on the server.**
+
+## 3. Application structure
+
+```
+src/
+  proxy.ts                      session refresh + signed-out redirect (convenience only)
+  app/
+    (auth)/                     login, signup, forgot-password (+ server actions)
+    auth/confirm/route.ts       email link landing (token_hash or PKCE code)
+    reset-password/             set new password after recovery link
+    onboarding/                 create organisation (RHF + Zod → RPC)
+    (app)/                      authenticated shell: sidebar, top bar, pages
+      dashboard/
+  components/
+    ui/                         shadcn/ui components
+    app-shell/                  sidebar, top bar, nav config
+  lib/
+    supabase/                   server, browser and proxy clients
+    auth/                       session (DAL), permissions (RBAC map)
+    validation/                 Zod schemas shared by client and server
+supabase/migrations/            schema, RLS, triggers, RPC (source of truth)
+tests/db/                       PGlite harness + security tests
+docs/                           this file, DATABASE, SECURITY, ROADMAP, DEPLOYMENT
+```
+
+### Request flow
+1. `proxy.ts` refreshes the Supabase session cookie and redirects signed-out
+   users to `/login`.
+2. Server Components / Server Actions call `getSession()` (the data access
+   layer), which verifies the user with Supabase Auth (`getUser()`) and loads
+   memberships.
+3. All queries run **as the signed-in user** with the publishable key, so
+   Postgres RLS decides what is visible. There is no service-role key in the app.
+4. Multi-step or security-critical writes (create organisation, allocate,
+   respond to an offer, cancel) are Postgres functions (RPC) that check the
+   caller's role themselves and run in one transaction.
+
+### Where authorisation lives
+
+| Layer | Purpose | Trust |
+|---|---|---|
+| `proxy.ts` | Redirect signed-out users | Convenience only |
+| `lib/auth/permissions.ts` | Hide UI the role can't use; fail fast in actions | Convenience only |
+| Server actions | Validate input (Zod), call DB as the user | Input validation |
+| **RLS policies + RPC role checks** | **Who can read/write which rows** | **Enforcement** |
+| **Composite foreign keys** | Rows can't reference another tenant's rows | **Enforcement** |
+
+## 4. Multi-tenancy model
+Shared database, shared schema, `organisation_id` on every tenant-owned row.
+This is the standard Supabase SaaS pattern, and it scales to thousands of
+providers. Isolation rests on four things:
+
+1. **RLS on every table**, default-deny, with policies that call
+   `private.is_member / is_manager / is_admin(org)`.
+2. **Composite foreign keys** `(organisation_id, parent_id)`, so cross-tenant
+   references are impossible at the schema level.
+3. **Privileged writes through RPCs** that re-check the role.
+4. **Automated tests** that try to read and write across tenants and must fail
+   (see `tests/db/security.test.ts`).
+
+## 5. Time zones
+- All instants are stored as `timestamptz`.
+- Each organisation has an IANA time zone (validated against `pg_timezone_names`).
+- Weekly availability is stored as local wall-clock times. Conflict detection
+  converts the shift into the org's local time and checks each local-day segment,
+  so daylight-saving changes and overnight shifts are handled correctly.
+- The UI will format every time with the organisation's zone, not the browser's.

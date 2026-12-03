@@ -1,26 +1,90 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * CareRoster palette: a deep teal primary (calm, trustworthy, not clinical
+ * white-and-blue) on warm neutrals. Status colours for the roster are
+ * defined here so the calendar and badges share one source of truth.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --radius: 0.625rem;
+  --background: oklch(0.99 0.003 95);
+  --foreground: oklch(0.22 0.02 230);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--foreground);
+  --primary: oklch(0.47 0.085 200);
+  --primary-foreground: oklch(0.99 0.005 200);
+  --secondary: oklch(0.95 0.012 200);
+  --secondary-foreground: oklch(0.3 0.04 210);
+  --muted: oklch(0.96 0.006 95);
+  --muted-foreground: oklch(0.5 0.02 230);
+  --accent: oklch(0.95 0.015 190);
+  --accent-foreground: oklch(0.3 0.05 210);
+  --destructive: oklch(0.55 0.2 27);
+  --success: oklch(0.52 0.12 155);
+  --warning: oklch(0.7 0.14 70);
+  --border: oklch(0.91 0.008 95);
+  --input: oklch(0.88 0.01 95);
+  --ring: oklch(0.6 0.08 200);
+  --sidebar: oklch(0.25 0.04 215);
+  --sidebar-foreground: oklch(0.93 0.015 200);
+  --sidebar-muted: oklch(0.72 0.03 205);
+  --sidebar-accent: oklch(0.32 0.05 210);
+
+  /* Shift status colours */
+  --status-draft: oklch(0.7 0.01 230);
+  --status-open: oklch(0.7 0.14 70);
+  --status-offered: oklch(0.65 0.13 290);
+  --status-assigned: oklch(0.6 0.1 230);
+  --status-accepted: oklch(0.55 0.12 155);
+  --status-declined: oklch(0.6 0.18 30);
+  --status-in-progress: oklch(0.55 0.09 200);
+  --status-completed: oklch(0.45 0.03 230);
+  --status-cancelled: oklch(0.6 0.02 30);
 }
 
 @theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-accent: var(--sidebar-accent);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    @apply bg-background text-foreground;
+  }
 }

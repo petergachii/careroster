@@ -1,0 +1,97 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { siteUrl } from "@/lib/site-url";
+import {
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  safeNextPath,
+  signInSchema,
+  signUpSchema,
+} from "@/lib/validation/auth";
+
+export type FormState = {
+  error?: string;
+  message?: string;
+  fieldErrors?: Record<string, string[] | undefined>;
+  values?: Record<string, string>;
+};
+
+const fieldErrors = (e: z.ZodError) => z.flattenError(e).fieldErrors as Record<string, string[] | undefined>;
+
+export async function signIn(_: FormState, formData: FormData): Promise<FormState> {
+  const parsed = signInSchema.safeParse(Object.fromEntries(formData));
+  const email = String(formData.get("email") ?? "");
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values: { email } };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword(parsed.data);
+  if (error) {
+    // Same message for unknown email and wrong password: no account enumeration.
+    const unconfirmed = error.code === "email_not_confirmed";
+    return {
+      error: unconfirmed ? "Please confirm your email address first — check your inbox." : "Email or password is incorrect.",
+      values: { email },
+    };
+  }
+  redirect(safeNextPath(formData.get("next")));
+}
+
+export async function signUp(_: FormState, formData: FormData): Promise<FormState> {
+  const parsed = signUpSchema.safeParse(Object.fromEntries(formData));
+  const values = { email: String(formData.get("email") ?? ""), full_name: String(formData.get("full_name") ?? "") };
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signUp({
+    email: parsed.data.email,
+    password: parsed.data.password,
+    options: {
+      data: { full_name: parsed.data.full_name },
+      emailRedirectTo: `${await siteUrl()}/auth/confirm?next=/onboarding`,
+    },
+  });
+  if (error) {
+    if (error.code === "weak_password") return { fieldErrors: { password: [error.message] }, values };
+    return { error: "We couldn't create your account. Please try again.", values };
+  }
+  if (data.session) redirect("/onboarding"); // email confirmation disabled in this project
+  return { message: `We've sent a confirmation link to ${parsed.data.email}. Open it to finish setting up.` };
+}
+
+export async function requestPasswordReset(_: FormState, formData: FormData): Promise<FormState> {
+  const parsed = forgotPasswordSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
+
+  const supabase = await createClient();
+  await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+    redirectTo: `${await siteUrl()}/auth/confirm?next=/reset-password`,
+  });
+  // Always the same response, whether or not the account exists.
+  return { message: "If an account exists for that email, we've sent a link to reset your password." };
+}
+
+export async function resetPassword(_: FormState, formData: FormData): Promise<FormState> {
+  const parsed = resetPasswordSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) {
+    return {
+      error:
+        error.code === "same_password"
+          ? "Choose a password you haven't used before."
+          : "Your reset link has expired. Request a new one.",
+    };
+  }
+  redirect("/dashboard");
+}
+
+export async function signOut() {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/login");
+}
