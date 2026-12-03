@@ -45,8 +45,8 @@ export default async function ShiftPage({
 }: PageProps<"/roster/shifts/[id]">) {
   const { id } = await params;
   const session = await requireOrgSession();
-  if (!can(session.active.role, "shifts.view_all")) redirect("/dashboard");
-  const { organisationId, timezone, role } = session.active;
+  if (!can(session.active, "shifts.view_all")) redirect("/dashboard");
+  const { organisationId, timezone } = session.active;
   const supabase = await createClient();
 
   const { data: s } = await supabase
@@ -270,7 +270,7 @@ export default async function ShiftPage({
           { label: s.title },
         ]}
         actions={
-          can(role, "shifts.manage") && (
+          can(session.active, "shifts.manage") && (
             <>
               {editable && (
                 <Button asChild variant="outline">
@@ -421,10 +421,10 @@ export default async function ShiftPage({
                 editable={
                   editable &&
                   s.status !== "draft" &&
-                  can(role, "shifts.allocate")
+                  can(session.active, "shifts.allocate")
                 }
                 isDraft={s.status === "draft"}
-                canOverride={can(role, "shifts.override_conflicts")}
+                canOverride={can(session.active, "shifts.override_conflicts")}
                 allocations={allocations}
                 candidates={(candidates ?? []) as Candidate[]}
               />
@@ -440,7 +440,7 @@ export default async function ShiftPage({
                   shiftId={id}
                   rows={attendanceRows}
                   exceptions={exceptionRows}
-                  canEdit={can(role, "shifts.allocate")}
+                  canEdit={can(session.active, "shifts.allocate")}
                   started={new Date(s.starts_at) < new Date()}
                 />
               </CardContent>

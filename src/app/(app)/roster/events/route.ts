@@ -13,7 +13,7 @@ import { SHIFT_STATUS_COLOR, type ShiftStatus } from "@/lib/domain";
  */
 export async function GET(request: NextRequest) {
   const session = await getSession();
-  if (!session?.active || !can(session.active.role, "shifts.view_all")) {
+  if (!session?.active || !can(session.active, "shifts.view_all")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   const { organisationId, timezone } = session.active;

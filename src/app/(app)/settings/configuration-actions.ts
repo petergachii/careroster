@@ -9,7 +9,7 @@ import { formObject, locationSchema, supportTypeSchema } from "@/lib/validation/
 const isId = (v: FormDataEntryValue | null): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/.test(v);
 
 export async function saveSupportType(_: ActionResult | undefined, fd: FormData): Promise<ActionResult> {
-  const session = await requirePermission("organisation.update");
+  const session = await requirePermission("settings.manage");
   const parsed = supportTypeSchema.safeParse(formObject(fd, ["requirements"]));
   if (!parsed.success) return { error: "Check the highlighted fields.", fieldErrors: fieldErrors(parsed.error) };
   const { requirements, ...values } = parsed.data;
@@ -47,7 +47,7 @@ export async function saveSupportType(_: ActionResult | undefined, fd: FormData)
 }
 
 export async function saveLocation(_: ActionResult | undefined, fd: FormData): Promise<ActionResult> {
-  const session = await requirePermission("organisation.update");
+  const session = await requirePermission("settings.manage");
   const parsed = locationSchema.safeParse(formObject(fd));
   if (!parsed.success) return { error: "Check the highlighted fields.", fieldErrors: fieldErrors(parsed.error) };
   const org = session.active.organisationId;

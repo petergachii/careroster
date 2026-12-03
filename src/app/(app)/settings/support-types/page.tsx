@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Support types" };
 
 export default async function SupportTypesPage() {
   const session = await requireOrgSession();
-  if (!can(session.active.role, "organisation.update")) redirect("/dashboard");
+  if (!can(session.active, "settings.manage")) redirect("/dashboard");
   const supabase = await createClient();
   const { data } = await supabase
     .from("support_types")

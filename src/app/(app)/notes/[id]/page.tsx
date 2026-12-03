@@ -19,8 +19,8 @@ const ACTION = { submitted: "Submitted", resubmitted: "Resubmitted", returned: "
 export default async function NotePage({ params }: PageProps<"/notes/[id]">) {
   const { id } = await params;
   const session = await requireOrgSession();
-  const { organisationId, timezone, role } = session.active;
-  const manager = can(role, "shifts.allocate");
+  const { organisationId, timezone } = session.active;
+  const manager = can(session.active, "notes.review");
   const supabase = await createClient();
   const { data: n } = await supabase
     .from("progress_notes")

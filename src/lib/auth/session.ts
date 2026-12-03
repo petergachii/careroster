@@ -2,14 +2,27 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { can, isRole, type Permission, type Role } from "@/lib/auth/permissions";
+import {
+  can,
+  isRole,
+  toPermissions,
+  type Permission,
+  type Role,
+} from "@/lib/auth/permissions";
 
 export type Membership = {
   organisationId: string;
   organisationName: string;
   timezone: string;
   logoPath: string | null;
+  /** Which experience they get: manager workspace or worker app. */
   role: Role;
+  roleId: string;
+  roleName: string;
+  /** What their role grants in this organisation (enforced again by the database). */
+  permissions: Permission[];
+  /** Holds the built-in Administrator role (can grant any role). */
+  isAdministrator: boolean;
 };
 
 export type AppSession = {
@@ -29,31 +42,62 @@ export const getSession = cache(async (): Promise<AppSession | null> => {
   const { data: auth } = await supabase.auth.getUser(); // verified with the Auth server
   if (!auth.user) return null;
 
-  const [{ data: profile }, { data: rows }] = await Promise.all([
-    supabase.from("user_profiles").select("full_name, last_active_organisation_id").eq("id", auth.user.id).maybeSingle(),
-    supabase
-      .from("organisation_memberships")
-      .select("organisation_id, role, organisations(legal_name, trading_name, timezone, logo_path)")
-      .eq("user_id", auth.user.id)
-      .eq("status", "active"),
-  ]);
+  const [{ data: profile }, { data: rows }, { data: access }] =
+    await Promise.all([
+      supabase
+        .from("user_profiles")
+        .select("full_name, last_active_organisation_id")
+        .eq("id", auth.user.id)
+        .maybeSingle(),
+      supabase
+        .from("organisation_memberships")
+        .select(
+          "organisation_id, organisations(legal_name, trading_name, timezone, logo_path)",
+        )
+        .eq("user_id", auth.user.id)
+        .eq("status", "active"),
+      supabase.rpc("my_access"),
+    ]);
+  const accessByOrg = new Map(
+    (
+      (access ?? []) as {
+        organisation_id: string;
+        role_id: string;
+        role_name: string;
+        base_role: string;
+        system_key: string | null;
+        permissions: string[];
+      }[]
+    ).map((a) => [a.organisation_id, a]),
+  );
 
   const memberships: Membership[] = (rows ?? []).flatMap((r) => {
-    const org = Array.isArray(r.organisations) ? r.organisations[0] : r.organisations;
-    if (!org || !isRole(r.role)) return [];
+    const org = Array.isArray(r.organisations)
+      ? r.organisations[0]
+      : r.organisations;
+    const a = accessByOrg.get(r.organisation_id as string);
+    if (!org || !a || !isRole(a.base_role)) return [];
     return [
       {
         organisationId: r.organisation_id as string,
         organisationName: (org.trading_name || org.legal_name) as string,
         timezone: org.timezone as string,
         logoPath: (org.logo_path as string | null) ?? null,
-        role: r.role,
+        role: a.base_role,
+        roleId: a.role_id,
+        roleName: a.role_name,
+        permissions: toPermissions(a.permissions),
+        isAdministrator: a.system_key === "administrator",
       },
     ];
   });
 
   const active =
-    memberships.find((m) => m.organisationId === profile?.last_active_organisation_id) ?? memberships[0] ?? null;
+    memberships.find(
+      (m) => m.organisationId === profile?.last_active_organisation_id,
+    ) ??
+    memberships[0] ??
+    null;
 
   return {
     userId: auth.user.id,
@@ -75,7 +119,7 @@ export async function requireOrgSession() {
 /** Server-action guard: throws if the active role lacks the permission. */
 export async function requirePermission(permission: Permission) {
   const session = await requireOrgSession();
-  if (!can(session.active.role, permission)) {
+  if (!can(session.active, permission)) {
     throw new Error("You do not have permission to do that.");
   }
   return session;

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ClipboardCheck, FileText, ListChecks, MapPin, Users } from "lucide-react";
+import { ClipboardCheck, FileText, ListChecks, MapPin, ShieldCheck, Users } from "lucide-react";
 import { requireOrgSession } from "@/lib/auth/session";
-import { can } from "@/lib/auth/permissions";
+import { can, canAny, type Permission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
+import { SETTINGS_PERMISSIONS } from "@/components/app-shell/nav";
 import { logoUrl } from "@/lib/env";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -15,9 +16,20 @@ import { AttendanceLocationSetting } from "./attendance-setting";
 
 export const metadata: Metadata = { title: "Organisation settings" };
 
+const LINKS: { href: string; label: string; icon: typeof Users; permission: Permission[] }[] = [
+  { href: "/settings/users", label: "Users and invitations", icon: Users, permission: ["users.manage"] },
+  { href: "/settings/roles", label: "Roles and permissions", icon: ShieldCheck, permission: ["roles.manage"] },
+  { href: "/settings/support-types", label: "Support types", icon: ListChecks, permission: ["settings.manage"] },
+  { href: "/settings/checklists", label: "Checklists", icon: ClipboardCheck, permission: ["checklists.manage"] },
+  { href: "/settings/notes", label: "Progress notes", icon: FileText, permission: ["settings.manage"] },
+  { href: "/settings/locations", label: "Locations", icon: MapPin, permission: ["settings.manage"] },
+];
+
 export default async function SettingsPage() {
   const session = await requireOrgSession();
-  if (!can(session.active.role, "organisation.update")) redirect("/dashboard");
+  if (!canAny(session.active, SETTINGS_PERMISSIONS)) redirect("/dashboard");
+  const canEditOrg = can(session.active, "organisation.update");
+  const canConfigure = can(session.active, "settings.manage");
 
   const supabase = await createClient();
   const { data: org } = await supabase
@@ -34,35 +46,21 @@ export default async function SettingsPage() {
         crumbs={[{ label: "Settings" }]}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline">
-              <Link href="/settings/users">
-                <Users /> Users and invitations
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/settings/support-types">
-                <ListChecks /> Support types
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/settings/checklists">
-                <ClipboardCheck /> Checklists
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/settings/notes">
-                <FileText /> Progress notes
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/settings/locations">
-                <MapPin /> Locations
-              </Link>
-            </Button>
+            {LINKS.filter((l) => canAny(session.active, l.permission)).map(({ href, label, icon: Icon }) => (
+              <Button key={href} asChild variant="outline">
+                <Link href={href}>
+                  <Icon /> {label}
+                </Link>
+              </Button>
+            ))}
           </div>
         }
       />
+      {!canEditOrg && !canConfigure && (
+        <p className="text-sm text-muted-foreground">Choose a section above. Your role does not include editing the organisation details.</p>
+      )}
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+        {canEditOrg && (
         <Card>
           <CardHeader>
             <CardTitle>Details</CardTitle>
@@ -78,6 +76,8 @@ export default async function SettingsPage() {
             />
           </CardContent>
         </Card>
+        )}
+        {canEditOrg && (
         <Card className="self-start">
           <CardHeader>
             <CardTitle>Logo</CardTitle>
@@ -87,6 +87,8 @@ export default async function SettingsPage() {
             <LogoUploader organisationId={session.active.organisationId} currentUrl={logoUrl(org.logo_path)} />
           </CardContent>
         </Card>
+        )}
+        {canConfigure && (
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Attendance</CardTitle>
@@ -96,6 +98,7 @@ export default async function SettingsPage() {
             <AttendanceLocationSetting enabled={org.attendance_location_enabled} />
           </CardContent>
         </Card>
+        )}
       </div>
     </>
   );

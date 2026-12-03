@@ -12,7 +12,7 @@ import { AcceptInvitation } from "./accept";
 
 export const metadata: Metadata = { title: "Invitation" };
 
-type Invitation = { organisation_name: string; role: string; email: string; status: "open" | "accepted" | "revoked" | "expired" };
+type Invitation = { organisation_name: string; role: string; role_name?: string | null; email: string; status: "open" | "accepted" | "revoked" | "expired" };
 
 export default function InvitePage({ params }: PageProps<"/invite/[token]">) {
   return (
@@ -52,7 +52,7 @@ async function InviteContent({ params }: { params: PageProps<"/invite/[token]">[
     );
   }
 
-  const role = isRole(invite.role) ? ROLE_LABELS[invite.role] : invite.role;
+  const role = invite.role_name || (isRole(invite.role) ? ROLE_LABELS[invite.role] : invite.role);
   const session = await getSession();
   const next = encodeURIComponent(`/invite/${token}`);
 

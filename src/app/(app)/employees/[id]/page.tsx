@@ -4,6 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { KeyRound, Pencil } from "lucide-react";
 import { requireOrgSession } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
+import { canGrant } from "@/lib/auth/role-utils";
+import { loadPermissionCatalogue, loadRoles } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 import { label } from "@/lib/domain";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -22,16 +24,17 @@ export const metadata: Metadata = { title: "Employee" };
 export default async function EmployeePage({ params }: PageProps<"/employees/[id]">) {
   const { id } = await params;
   const session = await requireOrgSession();
-  if (!can(session.active.role, "employees.view")) redirect("/dashboard");
+  if (!can(session.active, "employees.view")) redirect("/dashboard");
   const { organisationId, timezone } = session.active;
-  const canManage = can(session.active.role, "employees.manage");
+  const canManage = can(session.active, "employees.manage");
+  const canInvite = can(session.active, "users.manage");
   const supabase = await createClient();
 
-  const [{ data: e }, { data: quals }, { data: certs }, { data: invite }] = await Promise.all([
+  const [{ data: e }, { data: quals }, { data: certs }, { data: invite }, roles, catalogue] = await Promise.all([
     supabase.from("employees").select("*").eq("id", id).eq("organisation_id", organisationId).maybeSingle(),
     supabase.from("employee_qualifications").select("*").eq("employee_id", id).order("completed_on", { ascending: false }),
     supabase.from("employee_certifications").select("*").eq("employee_id", id).order("expires_on", { ascending: true, nullsFirst: false }),
-    canManage
+    canInvite
       ? supabase
           .from("invitations")
           .select("email, expires_at")
@@ -41,6 +44,8 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[id
           .gt("expires_at", new Date().toISOString())
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    canInvite ? loadRoles(organisationId) : Promise.resolve([]),
+    canInvite ? loadPermissionCatalogue() : Promise.resolve([]),
   ]);
   if (!e) notFound();
   const availability = await loadAvailability(id, timezone);
@@ -142,7 +147,7 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[id
                   : "Invite this employee so they can see their shifts and respond to offers."}
               </CardDescription>
             </CardHeader>
-            {!e.user_id && canManage && (
+            {!e.user_id && canInvite && (
               <CardContent className="grid gap-3">
                 {invite && (
                   <p className="text-sm text-muted-foreground">
@@ -151,7 +156,13 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[id
                   </p>
                 )}
                 {e.email ? (
-                  <InviteForm employeeId={id} defaultEmail={e.email} defaultRole="support_worker" lockEmail />
+                  <InviteForm
+                    employeeId={id}
+                    defaultEmail={e.email}
+                    roles={roles.filter((r) => r.active).map((r) => ({ id: r.id, name: r.name, grantable: canGrant(session.active, r, catalogue) }))}
+                    defaultRoleId={roles.find((r) => r.systemKey === "support_worker")?.id}
+                    lockEmail
+                  />
                 ) : (
                   <p className="text-sm">Add an email address to this employee first.</p>
                 )}

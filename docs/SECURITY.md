@@ -16,7 +16,7 @@
 | Open redirects | `next` parameter must be a same-site relative path | `safeNextPath()` |
 | Sessions | HTTP-only cookies managed by `@supabase/ssr`, refreshed by `proxy.ts`; sign-out revokes the session | |
 | Tenant isolation | RLS default-deny on every table; composite FKs; RPC role checks | migrations 0002, 0003, 0005 |
-| RBAC | Role checked in the database for every row; TS map mirrors it for UI | `0003_rls.sql`, `permissions.ts` |
+| RBAC | Named permissions held through organisation roles, checked in the database for every row and every privileged function; the app reads the same permissions for UI | `0019_roles_permissions.sql`, `permissions.ts` |
 | Least privilege | `anon` has no table access; no service-role key in the app; helper functions live in the non-exposed `private` schema | `0003_rls.sql` |
 | Function safety | All `SECURITY DEFINER` functions pin `search_path = ''` and use schema-qualified names | all migrations |
 | Sensitive participant data | Separate table; workers only see it while assigned or accepted on a current shift; audit log records *which* fields changed, never their values | `participant_sensitive_info`, `audit_row('redact')` |
@@ -107,3 +107,14 @@ The isolation tests were mutation-checked: replacing a participant policy with
 4. **Data retention and deletion** (APP 11.2) are not implemented yet. You need a policy for how long discharged participants' records are kept.
 5. **Audit log reads** of sensitive participant data aren't logged (only writes are). If you need access logging, add an RPC-mediated read path.
 6. **A security review / penetration test** should happen before production use with real participants.
+
+### Custom roles (1.1.0)
+- Access rules call `private.has_permission(org, key)` (or the set form `private.orgs_with_permission(key)` for read rules). A member's permissions come from their role's `role_permissions`; a deactivated role grants nothing.
+- Roles and role permissions have no write privileges for users; changes go through `create_role`, `update_role`, `set_role_active`, `set_role_permissions` and `assign_member_role`, which check `roles.manage` / `users.manage`.
+- Escalation rules, enforced in the database (including direct table updates through a trigger on `organisation_memberships`): the giver must hold every permission of a role they assign or invite to (self-service permissions excepted, as they only reach the holder's own records); only an Administrator can grant or remove the Administrator role; nobody can edit their own role's permissions or change their own role; nobody can change, suspend or remove someone whose role has permissions they lack; the last active Administrator still cannot be removed.
+- Accepting an invitation is exempt from the giver check (it was checked when the invitation was created) through a transaction-local setting that only `accept_invitation` sets.
+- Roles cannot cross organisations: memberships and invitations reference roles through composite foreign keys `(organisation_id, role_id)`.
+- "Preview as role" is computed in the browser from the permissions on screen; it does not impersonate anyone and grants nothing.
+- The escalation and visibility tests were mutation-checked: letting `can_grant_role` always succeed fails 10 tests; opening the shift read rule to every member fails 6.
+- Location and participant scopes are not part of 1.1.0; `private.can_manage` is no longer used by any rule and scoping arrives in 1.1.1.
+

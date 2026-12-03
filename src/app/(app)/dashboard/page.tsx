@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { requireOrgSession } from "@/lib/auth/session";
-import { ROLE_LABELS } from "@/lib/auth/permissions";
 import { formatShiftTime } from "@/lib/tz";
 import { Badge } from "@/components/ui/badge";
 import { ManagerDashboard } from "./manager-dashboard";
@@ -22,12 +21,12 @@ export default async function DashboardPage() {
           <h1 className="text-2xl font-semibold tracking-tight">Welcome, {firstName}</h1>
           <p className="text-sm text-muted-foreground">{formatShiftTime(now, now, timezone).day}</p>
         </div>
-        <Badge variant="secondary">{ROLE_LABELS[role]}</Badge>
+        <Badge variant="secondary">{session.active.roleName}</Badge>
       </div>
       {role === "support_worker" ? (
         <WorkerDashboard orgId={organisationId} userId={session.userId} timezone={timezone} />
       ) : (
-        <ManagerDashboard orgId={organisationId} timezone={timezone} isAdmin={role === "administrator"} />
+        <ManagerDashboard orgId={organisationId} timezone={timezone} isAdmin={role === "administrator"} holder={session.active} />
       )}
     </div>
   );

@@ -3,16 +3,23 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 
 /** The signed-in user's employee record in the active organisation (null if not linked). */
-export const getMyEmployee = cache(async (organisationId: string, userId: string) => {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("employees")
-    .select("id, first_name, last_name, status")
-    .eq("organisation_id", organisationId)
-    .eq("user_id", userId)
-    .maybeSingle();
-  return data as { id: string; first_name: string; last_name: string; status: string } | null;
-});
+export const getMyEmployee = cache(
+  async (organisationId: string, userId: string) => {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("employees")
+      .select("id, first_name, last_name, status")
+      .eq("organisation_id", organisationId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    return data as {
+      id: string;
+      first_name: string;
+      last_name: string;
+      status: string;
+    } | null;
+  },
+);
 
 export type MyShift = {
   assignmentId: string;
@@ -29,7 +36,12 @@ export type MyShift = {
 };
 
 /** The worker's live allocations whose shifts end after `from` (RLS limits this to their own). */
-export async function getMyShifts(employeeId: string, from: Date, to?: Date, includeHistory = false): Promise<MyShift[]> {
+export async function getMyShifts(
+  employeeId: string,
+  from: Date,
+  to?: Date,
+  includeHistory = false,
+): Promise<MyShift[]> {
   const supabase = await createClient();
   let q = supabase
     .from("shift_assignments")
@@ -43,7 +55,11 @@ export async function getMyShifts(employeeId: string, from: Date, to?: Date, inc
   if (!includeHistory) q = q.in("status", ["offered", "assigned", "accepted"]);
   const { data } = await q;
 
-  type P = { first_name: string; last_name: string; preferred_name: string | null };
+  type P = {
+    first_name: string;
+    last_name: string;
+    preferred_name: string | null;
+  };
   type S = {
     id: string;
     title: string;
@@ -55,7 +71,9 @@ export async function getMyShifts(employeeId: string, from: Date, to?: Date, inc
     suburb: string | null;
     shift_participants: { participants: P | null }[];
   };
-  return ((data ?? []) as unknown as { id: string; status: string; shifts: S }[])
+  return (
+    (data ?? []) as unknown as { id: string; status: string; shifts: S }[]
+  )
     .map((a) => ({
       assignmentId: a.id,
       assignmentStatus: a.status,
@@ -69,7 +87,10 @@ export async function getMyShifts(employeeId: string, from: Date, to?: Date, inc
       suburb: a.shifts.suburb,
       participants: a.shifts.shift_participants
         .filter((p) => p.participants)
-        .map((p) => `${p.participants!.preferred_name || p.participants!.first_name} ${p.participants!.last_name}`),
+        .map(
+          (p) =>
+            `${p.participants!.preferred_name || p.participants!.first_name} ${p.participants!.last_name}`,
+        ),
     }))
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }

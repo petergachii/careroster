@@ -26,7 +26,7 @@ const FILTERS = [
 
 export default async function EmployeesPage({ searchParams }: PageProps<"/employees">) {
   const session = await requireOrgSession();
-  if (!can(session.active.role, "employees.view")) redirect("/dashboard");
+  if (!can(session.active, "employees.view")) redirect("/dashboard");
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 100) : "";
   const status = typeof sp.status === "string" ? sp.status : "";
@@ -46,7 +46,7 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
   }
   const { data: rows, error } = await query;
   if (error) throw new Error("Couldn't load employees.");
-  const canManage = can(session.active.role, "employees.manage");
+  const canManage = can(session.active, "employees.manage");
 
   return (
     <>

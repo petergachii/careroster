@@ -37,7 +37,7 @@ const itemSchema = z.object({
 const uuid = z.uuid();
 
 export async function saveChecklistTemplate(_: ActionResult | undefined, fd: FormData): Promise<ActionResult> {
-  const session = await requirePermission("organisation.update");
+  const session = await requirePermission("checklists.manage");
   const parsed = templateSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { error: "Check the highlighted fields.", fieldErrors: fieldErrors(parsed.error) };
   const id = fd.get("id");
@@ -52,7 +52,7 @@ export async function saveChecklistTemplate(_: ActionResult | undefined, fd: For
 }
 
 export async function addChecklistItem(templateId: string, _: ActionResult | undefined, fd: FormData): Promise<ActionResult> {
-  const session = await requirePermission("organisation.update");
+  const session = await requirePermission("checklists.manage");
   if (!uuid.safeParse(templateId).success) return { error: "Checklist not found." };
   const parsed = itemSchema.safeParse(Object.fromEntries(fd));
   if (!parsed.success) return { error: "Check the highlighted fields.", fieldErrors: fieldErrors(parsed.error) };
@@ -70,7 +70,7 @@ export async function addChecklistItem(templateId: string, _: ActionResult | und
 }
 
 export async function removeChecklistItem(itemId: string): Promise<ActionResult> {
-  const session = await requirePermission("organisation.update");
+  const session = await requirePermission("checklists.manage");
   if (!uuid.safeParse(itemId).success) return { error: "Task not found." };
   const supabase = await createClient();
   const { error } = await supabase.from("checklist_template_items").delete().eq("id", itemId).eq("organisation_id", session.active.organisationId);

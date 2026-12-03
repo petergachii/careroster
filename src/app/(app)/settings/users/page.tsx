@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { requireOrgSession } from "@/lib/auth/session";
-import { can, isRole, ROLE_LABELS } from "@/lib/auth/permissions";
+import { can } from "@/lib/auth/permissions";
+import { canGrant } from "@/lib/auth/role-utils";
+import { loadPermissionCatalogue, loadRoles } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
@@ -9,38 +11,56 @@ import { StatusBadge } from "@/components/status-badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { InviteForm } from "./invite-form";
-import { MemberActions, RevokeInvitationButton } from "./member-actions";
+import { MemberActions, RevokeInvitationButton, type RoleOption } from "./member-actions";
+import { UsersTabs } from "./tabs";
 
-export const metadata: Metadata = { title: "Users" };
+export const metadata: Metadata = { title: "Users and invitations" };
 
-type Member = { membership_id: string; user_id: string; full_name: string | null; email: string; role: string; status: string };
+type Member = {
+  membership_id: string;
+  user_id: string;
+  full_name: string | null;
+  email: string;
+  role_id: string;
+  role_name: string;
+  status: string;
+};
 
 export default async function UsersPage() {
   const session = await requireOrgSession();
-  if (!can(session.active.role, "users.manage")) redirect("/dashboard");
+  if (!can(session.active, "users.manage")) redirect(can(session.active, "roles.manage") ? "/settings/roles" : "/dashboard");
   const { organisationId, timezone } = session.active;
   const supabase = await createClient();
 
-  const [{ data: members }, { data: invites }] = await Promise.all([
+  const [{ data: members }, { data: invites }, roles, catalogue] = await Promise.all([
     supabase.rpc("list_members", { p_org: organisationId }),
     supabase
       .from("invitations")
-      .select("id, email, role, created_at, expires_at")
+      .select("id, email, role_id, created_at, expires_at")
       .eq("organisation_id", organisationId)
       .is("accepted_at", null)
       .is("revoked_at", null)
       .gt("expires_at", new Date().toISOString())
       .order("created_at", { ascending: false }),
+    loadRoles(organisationId),
+    loadPermissionCatalogue(),
   ]);
+  const grantable = (id: string) => {
+    const r = roles.find((x) => x.id === id);
+    return r ? canGrant(session.active, r, catalogue) : false;
+  };
+  const roleName = new Map(roles.map((r) => [r.id, r.name]));
+  const options: RoleOption[] = roles.filter((r) => r.active).map((r) => ({ id: r.id, name: r.name, grantable: grantable(r.id) }));
 
   return (
     <>
       <PageHeader
         title="Users and invitations"
         description="People who can sign in to this organisation, and their roles."
-        crumbs={[{ label: "Settings", href: "/settings" }, { label: "Users" }]}
+        crumbs={[{ label: "Settings", href: "/settings" }, { label: "Users and invitations" }]}
       />
       <div className="grid gap-6">
+        <UsersTabs current="users" holder={session.active} />
         <Card>
           <CardHeader>
             <CardTitle>Invite someone</CardTitle>
@@ -50,7 +70,7 @@ export default async function UsersPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <InviteForm />
+            <InviteForm roles={options} defaultRoleId={roles.find((r) => r.systemKey === "coordinator")?.id} />
           </CardContent>
         </Card>
 
@@ -70,7 +90,7 @@ export default async function UsersPage() {
                 {invites.map((i) => (
                   <TableRow key={i.id}>
                     <TableCell className="font-medium">{i.email}</TableCell>
-                    <TableCell>{isRole(i.role) ? ROLE_LABELS[i.role] : i.role}</TableCell>
+                    <TableCell>{roleName.get(i.role_id) ?? "—"}</TableCell>
                     <TableCell className="hidden sm:table-cell">{formatDateTime(i.expires_at, timezone)}</TableCell>
                     <TableCell className="text-right">
                       <RevokeInvitationButton id={i.id} email={i.email} />
@@ -100,7 +120,7 @@ export default async function UsersPage() {
                     <div className="font-medium">{m.full_name || m.email}</div>
                     <div className="text-xs text-muted-foreground">{m.email}</div>
                   </TableCell>
-                  <TableCell>{isRole(m.role) ? ROLE_LABELS[m.role] : m.role}</TableCell>
+                  <TableCell>{m.role_name}</TableCell>
                   <TableCell>
                     <StatusBadge value={m.status} />
                   </TableCell>
@@ -108,7 +128,14 @@ export default async function UsersPage() {
                     {m.user_id === session.userId ? (
                       <span className="text-xs text-muted-foreground">You</span>
                     ) : (
-                      <MemberActions membershipId={m.membership_id} name={m.full_name || m.email} role={m.role} status={m.status} />
+                      <MemberActions
+                        membershipId={m.membership_id}
+                        name={m.full_name || m.email}
+                        roleId={m.role_id}
+                        status={m.status}
+                        roles={options}
+                        editable={grantable(m.role_id)}
+                      />
                     )}
                   </TableCell>
                 </TableRow>

@@ -52,7 +52,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 export default async function MyShiftPage({ params }: PageProps<"/my-shifts/[id]">) {
   const { id } = await params;
   const session = await requireOrgSession();
-  if (!can(session.active.role, "shifts.respond")) redirect(`/roster/shifts/${id}`);
+  if (!can(session.active, "shifts.respond")) redirect(`/roster/shifts/${id}`);
   const { organisationId, timezone } = session.active;
   const me = await getMyEmployee(organisationId, session.userId);
   if (!me) notFound();

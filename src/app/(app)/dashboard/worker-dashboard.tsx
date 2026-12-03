@@ -203,7 +203,7 @@ export async function WorkerDashboard({
             {notes && notes.length ? (
               <ul className="grid gap-3 text-sm">
                 {notes.map((n) => {
-                  const href = notificationHref(n, "support_worker");
+                  const href = notificationHref(n, null);
                   const inner = (
                     <>
                       <span className={n.read_at ? "" : "font-semibold"}>

@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Notifications" };
 
 export default async function NotificationsPage() {
   const session = await requireOrgSession();
-  const { organisationId, timezone, role } = session.active;
+  const { organisationId, timezone } = session.active;
   const supabase = await createClient();
   const { data } = await supabase
     .from("notifications")
@@ -43,7 +43,7 @@ export default async function NotificationsPage() {
               body={n.body}
               when={formatDateTime(n.created_at, timezone)}
               unread={!n.read_at}
-              href={notificationHref(n, role)}
+              href={notificationHref(n, session.active)}
             />
           ))}
         </ul>

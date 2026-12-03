@@ -18,7 +18,7 @@ type Item = { id: string; position: number; label: string; guidance: string | nu
 
 export default async function ChecklistsPage() {
   const session = await requireOrgSession();
-  if (!can(session.active.role, "organisation.update")) redirect("/dashboard");
+  if (!can(session.active, "checklists.manage")) redirect("/dashboard");
   const org = session.active.organisationId;
   const supabase = await createClient();
   const [{ data: templates }, { data: types }, { data: people }] = await Promise.all([

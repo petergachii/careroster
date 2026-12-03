@@ -105,7 +105,7 @@ describe("clock in", () => {
     expect(r1.clock_in_location).toBeNull();
     await clockOut(worker, off.assignment, true, null, "Finished early as planned");
 
-    await fails(coord, "select public.set_attendance_location($1, true)", [org], /Only administrators/);
+    await fails(coord, "select public.set_attendance_location($1, true)", [org], /do not have permission/);
     await asUser(db, admin, (tx) => tx.query("select public.set_attendance_location($1, true)", [org]));
     const on = await shiftWith(-2, 30, emp);
     const r2 = await clockIn(worker, on.assignment, uuid(), { lat: -37.98, lng: 145.21, accuracy_m: 12, extra: "ignored" });

@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "My shifts" };
 
 export default async function MyShiftsPage() {
   const session = await requireOrgSession();
-  if (!can(session.active.role, "shifts.respond")) redirect("/dashboard");
+  if (!can(session.active, "shifts.respond")) redirect("/dashboard");
   const { organisationId, timezone } = session.active;
   const me = await getMyEmployee(organisationId, session.userId);
   if (!me) {

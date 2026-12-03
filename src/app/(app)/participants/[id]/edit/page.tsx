@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Edit participant" };
 export default async function EditParticipantPage({ params }: PageProps<"/participants/[id]/edit">) {
   const { id } = await params;
   const session = await requireOrgSession();
-  if (!can(session.active.role, "participants.manage")) redirect(`/participants/${id}`);
+  if (!can(session.active, "participants.manage")) redirect(`/participants/${id}`);
   const supabase = await createClient();
   const { data: p } = await supabase
     .from("participants")

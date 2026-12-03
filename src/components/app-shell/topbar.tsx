@@ -11,13 +11,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ROLE_LABELS, type Role } from "@/lib/auth/permissions";
 import { initials } from "@/lib/utils";
 import { signOut } from "@/app/(auth)/actions";
 import { switchOrganisation } from "@/app/(app)/actions";
 import { NotificationBell } from "./notification-bell";
 
-type Org = { organisationId: string; organisationName: string; role: Role };
+type Org = { organisationId: string; organisationName: string; roleName: string };
 
 export function Topbar({
   userId,
@@ -76,7 +75,7 @@ export function Topbar({
             <DropdownMenuLabel>
               <div className="truncate">{fullName}</div>
               <div className="truncate text-xs font-normal text-muted-foreground">{email}</div>
-              <div className="mt-1 text-xs font-normal text-muted-foreground">{ROLE_LABELS[active.role]}</div>
+              <div className="mt-1 text-xs font-normal text-muted-foreground">{active.roleName}</div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => start(() => signOut())}>

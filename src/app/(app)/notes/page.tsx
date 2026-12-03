@@ -53,8 +53,8 @@ function NoteList({ rows, timezone, showWorker, empty }: { rows: Row[]; timezone
 
 export default async function NotesPage() {
   const session = await requireOrgSession();
-  const { organisationId, timezone, role } = session.active;
-  const manager = can(role, "shifts.view_all");
+  const { organisationId, timezone } = session.active;
+  const manager = can(session.active, "notes.view_all");
   const supabase = await createClient();
   const select = "id, status, submitted_at, updated_at, version, shift_id, shifts(title, starts_at), participants(first_name, last_name, preferred_name), employees(first_name, last_name)";
 

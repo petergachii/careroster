@@ -5,15 +5,23 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { CalendarHeart, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { can, type Role } from "@/lib/auth/permissions";
+import { canAny, type Permission } from "@/lib/auth/permissions";
 import { CURRENT_STAGE, NAV_ITEMS } from "./nav";
 
-export function Sidebar({ role, organisationName, logoUrl }: { role: Role; organisationName: string; logoUrl: string | null }) {
+export function Sidebar({
+  permissions,
+  organisationName,
+  logoUrl,
+}: {
+  permissions: Permission[];
+  organisationName: string;
+  logoUrl: string | null;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   const items = NAV_ITEMS.filter(
-    (i) => i.stage <= CURRENT_STAGE && (i.permission === null || can(role, i.permission)),
+    (i) => i.stage <= CURRENT_STAGE && (i.permission === null || canAny({ permissions }, i.permission)),
   );
 
   const nav = (

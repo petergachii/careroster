@@ -16,7 +16,7 @@ const sectionSchema = z.object({
 });
 
 export async function saveNoteSection(input: z.input<typeof sectionSchema>): Promise<ActionResult> {
-  const session = await requirePermission("organisation.update");
+  const session = await requirePermission("settings.manage");
   const parsed = sectionSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the section." };
   const { id, ...values } = parsed.data;
@@ -28,7 +28,7 @@ export async function saveNoteSection(input: z.input<typeof sectionSchema>): Pro
 }
 
 export async function saveNoteSettings(input: { requireApproval: boolean; aiAssistant: boolean }): Promise<ActionResult> {
-  const session = await requirePermission("organisation.update");
+  const session = await requirePermission("settings.manage");
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_note_settings", {
     p_org: session.active.organisationId,

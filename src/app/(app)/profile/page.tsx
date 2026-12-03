@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireOrgSession } from "@/lib/auth/session";
-import { ROLE_LABELS } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { label } from "@/lib/domain";
 import { CheckBadge, ExpiryBadge } from "@/components/check-badge";
@@ -14,7 +13,7 @@ export const metadata: Metadata = { title: "My profile" };
 
 export default async function ProfilePage() {
   const session = await requireOrgSession();
-  const { organisationId, organisationName, role } = session.active;
+  const { organisationId, organisationName, roleName } = session.active;
   const supabase = await createClient();
   const { data: emp } = await supabase
     .from("employees")
@@ -37,7 +36,7 @@ export default async function ProfilePage() {
           </CardHeader>
           <CardContent className="grid gap-3 text-sm">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="secondary">{ROLE_LABELS[role]}</Badge>
+              <Badge variant="secondary">{roleName}</Badge>
               <span className="text-muted-foreground">at {organisationName}</span>
             </div>
             {emp && (

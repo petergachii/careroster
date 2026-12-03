@@ -4,19 +4,22 @@ import { useActionState } from "react";
 import { FormFeedback, SubmitButton, fieldError } from "@/components/form-bits";
 import { FormField } from "@/components/ui/form-field";
 import { Input, NativeSelect } from "@/components/ui/input";
-import { ROLE_LABELS, ROLES } from "@/lib/auth/permissions";
+import type { RoleOption } from "./member-actions";
 import { inviteUser } from "../actions";
 import { CopyLink } from "./copy-link";
 
 export function InviteForm({
   employeeId,
   defaultEmail,
-  defaultRole = "coordinator",
+  roles,
+  defaultRoleId,
   lockEmail = false,
 }: {
   employeeId?: string;
   defaultEmail?: string;
-  defaultRole?: (typeof ROLES)[number];
+  /** Active roles; ones the inviter cannot grant are shown disabled. */
+  roles: RoleOption[];
+  defaultRoleId?: string;
   lockEmail?: boolean;
 }) {
   const [state, action, pending] = useActionState(inviteUser, undefined);
@@ -27,11 +30,11 @@ export function InviteForm({
         <FormField id={`invite-email-${employeeId ?? "new"}`} label="Email" error={fieldError(state, "email")}>
           <Input name="email" type="email" defaultValue={defaultEmail} readOnly={lockEmail} required />
         </FormField>
-        <FormField id={`invite-role-${employeeId ?? "new"}`} label="Role" error={fieldError(state, "role")}>
-          <NativeSelect name="role" defaultValue={defaultRole}>
-            {ROLES.map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABELS[r]}
+        <FormField id={`invite-role-${employeeId ?? "new"}`} label="Role" error={fieldError(state, "role_id")}>
+          <NativeSelect name="role_id" defaultValue={defaultRoleId ?? roles.find((r) => r.grantable)?.id}>
+            {roles.map((r) => (
+              <option key={r.id} value={r.id} disabled={!r.grantable}>
+                {r.name}
               </option>
             ))}
           </NativeSelect>

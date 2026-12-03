@@ -21,6 +21,7 @@ Migrations live in `supabase/migrations/` and are the source of truth:
 | `…0016_checklists.sql` | `checklist_templates`, `checklist_template_items`, `shift_checklists` + `shift_checklist_items` (snapshots), `checklist_responses`; `start_shift_checklists`, `save_checklist_response`; `private.my_confirmed_shift_ids` |
 | `…0017_notification_types_notes.sql` | Notification types for submitted, returned, approved and amended notes |
 | `…0018_progress_notes.sql` | `progress_note_sections` (seeded), `progress_notes`, `progress_note_amendments`, `progress_note_activity`; `save_progress_note`, `submit_progress_note`, `return_progress_note`, `approve_progress_note`, `amend_progress_note`, `set_note_settings`; organisation flags `notes_require_approval`, `ai_note_assistant_enabled` |
+| `…0019_roles_permissions.sql` | `permissions` catalogue, `roles`, `role_permissions`, `role_change_events`; `organisation_memberships.role_id` and `invitations.role_id` (backfilled to built-in roles); `private.has_permission`, `has_any_permission`, `orgs_with_permission`, `can_grant_role`; `create_role`, `update_role`, `set_role_active`, `set_role_permissions`, `assign_member_role`, `create_role_invitation`, `my_access`, `role_members`, `role_history`; every role-based access rule and function moved to permissions |
 | `…0007_invitations_and_storage.sql` | `invitations` table and functions (`create_invitation`, `get_invitation`, `accept_invitation`, `revoke_invitation`, `list_members`); `organisation-logos` storage bucket and policies |
 
 ## Entity relationships

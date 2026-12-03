@@ -10,6 +10,16 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.1.0 — Custom roles and permissions (4 Dec 2026)
+- Settings → Users & permissions → Roles: create, describe, duplicate, deactivate and reactivate roles; choose whether a role uses the manager workspace or the worker app
+- Permission matrix grouped by module (rostering, participants, workforce, attendance, checklists, progress notes, organisation) with descriptions, sensitive markers, select all per module, a confirmation listing what will be added and removed, and a change history (who, when, what)
+- Preview as role: the menu, experience and capabilities the role would have, updated as boxes are ticked; it never signs anyone in as the role
+- 24 permissions, each enforced by the database: every access rule and database function that checked administrator / coordinator now checks a named permission (90 access rules, the 3 logo-storage rules and 22 functions rewritten from an audit of all of them)
+- Every organisation gets three built-in roles that reproduce the previous access exactly; existing members and open invitations were moved onto them automatically. The Administrator role cannot be edited or deactivated
+- No privilege escalation: people can only give out roles, invite to roles, or tick permissions they hold themselves; they cannot edit their own role or change the access of someone with more access; only an Administrator can grant the Administrator role
+- Invitations and the Users page use roles; the invite page shows the role name; the dashboard, settings and menus show only what the role can use, so custom roles never see misleading zeros
+- Migration 0019 (additive; the old role column stays in step for compatibility); 27 new database tests and 9 unit tests (153 total), mutation-checked
+
 ## 1.0.9 — Phase 2 Stage 4: structured progress notes (3 Dec 2026)
 - One note per worker, participant and shift, written from the shift page; 14 standard sections (presentation, activities, personal care, meals, community, choices, goals, behaviours, antecedents, strategies, medication observations, staff communication, incidents, follow-up)
 - Administrators choose which sections are shown and which are required — for every note or only for particular support types (Settings → Progress notes)

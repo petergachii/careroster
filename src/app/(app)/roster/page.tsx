@@ -16,8 +16,8 @@ export const metadata: Metadata = { title: "Roster" };
 
 export default async function RosterPage({ searchParams }: PageProps<"/roster">) {
   const session = await requireOrgSession();
-  if (!can(session.active.role, "shifts.view_all")) redirect("/dashboard");
-  const { organisationId, timezone, role } = session.active;
+  if (!can(session.active, "shifts.view_all")) redirect("/dashboard");
+  const { organisationId, timezone } = session.active;
   const sp = await searchParams;
   const date = typeof sp.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : undefined;
   const created = typeof sp.created === "string" ? Number(sp.created) : 0;
@@ -27,7 +27,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
     supabase.from("employees").select("id, first_name, last_name").eq("organisation_id", organisationId).neq("status", "inactive").order("last_name"),
     participantOptions(organisationId),
   ]);
-  const canEdit = can(role, "shifts.manage");
+  const canEdit = can(session.active, "shifts.manage");
 
   return (
     <>

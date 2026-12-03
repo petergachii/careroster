@@ -1,15 +1,23 @@
 /**
- * Role-based permissions for the UI and server actions.
+ * Permissions for the UI and server actions.
  *
- * This mirrors — and must never be looser than — the RLS policies in
- * supabase/migrations/*_rls.sql. The database is the real enforcement
- * point; this map decides what to SHOW and lets server actions fail fast
- * with a clear message instead of a database error.
+ * The database is the real enforcement point: every access rule and RPC
+ * checks a permission through private.has_permission (see migration
+ * 20261203000019_roles_permissions.sql). The app reads the signed-in
+ * user's permissions from public.my_access() and uses them to decide what to
+ * SHOW and to fail fast with a clear message in server actions.
  *
- * To add a role: add it to the org_role enum (new migration), add it here,
- * and add matching RLS policies.
+ * PERMISSIONS must match the keys in the public.permissions table
+ * (tests/db/roles.test.ts checks this).
  */
-export const ROLES = ["administrator", "coordinator", "support_worker"] as const;
+
+/** The legacy role enum. It now only decides which experience someone gets:
+ * the manager workspace (administrator, coordinator) or the worker app. */
+export const ROLES = [
+  "administrator",
+  "coordinator",
+  "support_worker",
+] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -18,58 +26,74 @@ export const ROLE_LABELS: Record<Role, string> = {
   support_worker: "Support worker",
 };
 
+/** What a custom role's "base" means to the person using it. */
+export const BASE_ROLE_LABELS: Record<
+  Exclude<Role, "administrator">,
+  string
+> = {
+  coordinator: "Manager workspace",
+  support_worker: "Worker app",
+};
+
 export const PERMISSIONS = [
-  "organisation.update",
-  "users.manage",
-  "participants.view",
-  "participants.manage",
-  "participants.view_sensitive",
-  "employees.view",
-  "employees.manage",
   "shifts.view_all",
   "shifts.manage",
   "shifts.allocate",
   "shifts.override_conflicts",
   "shifts.respond",
-  "availability.view_all",
-  "availability.manage_own",
-  "leave.approve",
-  "reports.view",
-  "audit.view",
-] as const;
-export type Permission = (typeof PERMISSIONS)[number];
-
-const MANAGER_COMMON: Permission[] = [
   "participants.view",
   "participants.manage",
   "participants.view_sensitive",
   "employees.view",
-  "shifts.view_all",
-  "shifts.manage",
-  "shifts.allocate",
+  "employees.manage",
   "availability.view_all",
+  "availability.manage_own",
   "leave.approve",
-];
+  "attendance.view_all",
+  "attendance.manage",
+  "checklists.view_results",
+  "checklists.manage",
+  "notes.view_all",
+  "notes.review",
+  "organisation.update",
+  "settings.manage",
+  "users.manage",
+  "roles.manage",
+  "audit.view",
+] as const;
+export type Permission = (typeof PERMISSIONS)[number];
 
-export const ROLE_PERMISSIONS: Record<Role, ReadonlySet<Permission>> = {
-  administrator: new Set<Permission>([
-    ...MANAGER_COMMON,
-    "organisation.update",
-    "users.manage",
-    "employees.manage",
-    "shifts.override_conflicts",
-    "reports.view",
-    "audit.view",
-    "availability.manage_own",
-  ]),
-  coordinator: new Set<Permission>([...MANAGER_COMMON]),
-  support_worker: new Set<Permission>(["shifts.respond", "availability.manage_own"]),
-};
+/** Anything that carries a permission list — normally the active membership. */
+export type PermissionHolder =
+  { permissions: readonly Permission[] } | null | undefined;
 
-export function can(role: Role | null | undefined, permission: Permission): boolean {
-  return role ? ROLE_PERMISSIONS[role].has(permission) : false;
+export function can(holder: PermissionHolder, permission: Permission): boolean {
+  return holder ? holder.permissions.includes(permission) : false;
+}
+
+export function canAny(
+  holder: PermissionHolder,
+  permissions: readonly Permission[],
+): boolean {
+  return permissions.some((p) => can(holder, p));
 }
 
 export function isRole(value: unknown): value is Role {
-  return typeof value === "string" && (ROLES as readonly string[]).includes(value);
+  return (
+    typeof value === "string" && (ROLES as readonly string[]).includes(value)
+  );
+}
+
+export function isPermission(value: unknown): value is Permission {
+  return (
+    typeof value === "string" &&
+    (PERMISSIONS as readonly string[]).includes(value)
+  );
+}
+
+/** Keep only known permission keys (ignores keys a newer database may add). */
+export function toPermissions(
+  values: readonly unknown[] | null | undefined,
+): Permission[] {
+  return (values ?? []).filter(isPermission);
 }

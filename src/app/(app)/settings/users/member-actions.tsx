@@ -5,40 +5,48 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { ROLE_LABELS, ROLES, type Role } from "@/lib/auth/permissions";
-import { revokeInvitation, updateMember } from "../actions";
+import { assignMemberRole, revokeInvitation, updateMember } from "../actions";
+
+export type RoleOption = { id: string; name: string; grantable: boolean };
 
 export function MemberActions({
   membershipId,
   name,
-  role,
+  roleId,
   status,
+  roles,
+  editable,
 }: {
   membershipId: string;
   name: string;
-  role: string;
+  roleId: string;
   status: string;
+  roles: RoleOption[];
+  /** False when this member has more access than the viewer (the database would refuse). */
+  editable: boolean;
 }) {
   const [pending, start] = useTransition();
-  const run = (changes: { role?: Role; status?: "active" | "suspended" }, success: string) =>
+  const run = (fn: () => Promise<{ error?: string }>, success: string) =>
     start(async () => {
-      const r = await updateMember({ membershipId, ...changes });
+      const r = await fn();
       if (r.error) toast.error(r.error);
       else toast.success(success);
     });
+
+  if (!editable) return <span className="text-xs text-muted-foreground">More access than you</span>;
 
   return (
     <div className="flex items-center justify-end gap-2">
       <NativeSelect
         aria-label={`Role for ${name}`}
-        className="h-8 w-auto"
-        value={role}
+        className="h-8 w-auto max-w-48"
+        value={roleId}
         disabled={pending}
-        onChange={(e) => run({ role: e.target.value as Role }, "Role updated")}
+        onChange={(e) => run(() => assignMemberRole(membershipId, e.target.value), "Role updated")}
       >
-        {ROLES.map((r) => (
-          <option key={r} value={r}>
-            {ROLE_LABELS[r]}
+        {roles.map((r) => (
+          <option key={r.id} value={r.id} disabled={!r.grantable && r.id !== roleId}>
+            {r.name}
           </option>
         ))}
       </NativeSelect>
@@ -53,10 +61,15 @@ export function MemberActions({
           description="They will no longer be able to sign in to this organisation or see any of its information. You can restore access later."
           confirmLabel="Suspend access"
           destructive
-          onConfirm={() => run({ status: "suspended" }, "Access suspended")}
+          onConfirm={() => run(() => updateMember({ membershipId, status: "suspended" }), "Access suspended")}
         />
       ) : (
-        <Button variant="outline" size="sm" disabled={pending} onClick={() => run({ status: "active" }, "Access restored")}>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={pending}
+          onClick={() => run(() => updateMember({ membershipId, status: "active" }), "Access restored")}
+        >
           Restore
         </Button>
       )}

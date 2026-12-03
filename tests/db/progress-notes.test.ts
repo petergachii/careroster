@@ -129,7 +129,7 @@ describe("submission and review", () => {
 describe("settings", () => {
   it("only administrators change approval and the AI assistant flag (which is off by default)", async () => {
     expect((await rows<{ ai: boolean }>(admin, "select ai_note_assistant_enabled ai from public.organisations where id = $1", [org]))[0].ai).toBe(false);
-    await fails(coord, "select public.set_note_settings($1, true, true)", [org], /Only administrators/);
+    await fails(coord, "select public.set_note_settings($1, true, true)", [org], /do not have permission/);
     await asUser(db, admin, (tx) => tx.query("select public.set_note_settings($1, true, null)", [org]));
     const o = (await rows<{ a: boolean; ai: boolean }>(admin, "select notes_require_approval a, ai_note_assistant_enabled ai from public.organisations where id = $1", [org]))[0];
     expect(o).toEqual({ a: true, ai: false });

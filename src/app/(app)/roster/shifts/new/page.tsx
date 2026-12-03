@@ -15,7 +15,7 @@ const isTime = (v: unknown): v is string => typeof v === "string" && /^\d{2}:\d{
 
 export default async function NewShiftPage({ searchParams }: PageProps<"/roster/shifts/new">) {
   const session = await requireOrgSession();
-  if (!can(session.active.role, "shifts.manage")) redirect("/dashboard");
+  if (!can(session.active, "shifts.manage")) redirect("/dashboard");
   const { organisationId, timezone } = session.active;
   const sp = await searchParams;
 
@@ -57,7 +57,7 @@ export default async function NewShiftPage({ searchParams }: PageProps<"/roster/
             defaultValues={values}
             participants={participants}
             options={options}
-            canOverride={can(session.active.role, "shifts.override_conflicts")}
+            canOverride={can(session.active, "shifts.override_conflicts")}
             isDraft
             employeeNames={names}
           />

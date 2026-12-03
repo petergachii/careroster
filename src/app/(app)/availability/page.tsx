@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Availability" };
 
 export default async function AvailabilityPage() {
   const session = await requireOrgSession();
-  const { organisationId, timezone, role } = session.active;
+  const { organisationId, timezone } = session.active;
   const supabase = await createClient();
 
   const { data: me } = await supabase
@@ -29,7 +29,7 @@ export default async function AvailabilityPage() {
     .maybeSingle();
   const mine = me ? await loadAvailability(me.id, timezone) : null;
 
-  const canApprove = can(role, "leave.approve");
+  const canApprove = can(session.active, "leave.approve");
   const { data: pending } = canApprove
     ? await supabase
         .from("employee_unavailability")

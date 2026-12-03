@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Service locations" };
 
 export default async function LocationsPage() {
   const session = await requireOrgSession();
-  if (!can(session.active.role, "organisation.update")) redirect("/dashboard");
+  if (!can(session.active, "settings.manage")) redirect("/dashboard");
   const supabase = await createClient();
   const { data } = await supabase
     .from("service_locations")

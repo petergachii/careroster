@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Progress note settings" };
 
 export default async function NoteSettingsPage() {
   const session = await requireOrgSession();
-  if (!can(session.active.role, "organisation.update")) redirect("/dashboard");
+  if (!can(session.active, "settings.manage")) redirect("/dashboard");
   const org = session.active.organisationId;
   const supabase = await createClient();
   const [{ data: sections }, { data: types }, settings] = await Promise.all([

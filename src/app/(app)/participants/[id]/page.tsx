@@ -19,9 +19,9 @@ export const metadata: Metadata = { title: "Participant" };
 export default async function ParticipantPage({ params }: PageProps<"/participants/[id]">) {
   const { id } = await params;
   const session = await requireOrgSession();
-  if (!can(session.active.role, "participants.view")) redirect("/dashboard");
+  if (!can(session.active, "participants.view")) redirect("/dashboard");
   const orgId = session.active.organisationId;
-  const canManage = can(session.active.role, "participants.manage");
+  const canManage = can(session.active, "participants.manage");
   const supabase = await createClient();
 
   const [{ data: p }, { data: info }, { data: contacts }, { data: preferred }, { data: employees }, { data: alerts }, { data: goals }] = await Promise.all([

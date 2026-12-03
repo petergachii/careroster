@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Add employee" };
 
 export default async function NewEmployeePage() {
   const session = await requireOrgSession();
-  if (!can(session.active.role, "employees.manage")) redirect("/employees");
+  if (!can(session.active, "employees.manage")) redirect("/employees");
   return (
     <>
       <PageHeader

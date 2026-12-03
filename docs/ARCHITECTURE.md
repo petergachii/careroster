@@ -12,7 +12,7 @@ The requirements that shape the architecture most:
 | Requirement | Architectural consequence |
 |---|---|
 | Provider A must never see Provider B's data | Tenant isolation enforced **in Postgres** (RLS + composite foreign keys), not in the app |
-| Three roles with very different access | RBAC checked in the database (policies + RPC role checks), mirrored in TypeScript for UI |
+| Providers need their own roles | Custom roles holding named permissions, checked in the database (policies + RPC checks); the app reads the same permissions for UI |
 | Sensitive participant information | Separate table with narrower access rules; never copied into audit logs |
 | Conflict warnings; admin-only override with recorded reason | Allocation happens only through a database function that runs the checks atomically |
 | Scheduling in the organisation's local time | Times stored as `timestamptz` (UTC); availability and display evaluated in the org's IANA time zone |
@@ -84,7 +84,7 @@ docs/                           this file, DATABASE, SECURITY, ROADMAP, DEPLOYME
 | Layer | Purpose | Trust |
 |---|---|---|
 | `proxy.ts` | Redirect signed-out users | Convenience only |
-| `lib/auth/permissions.ts` | Hide UI the role can't use; fail fast in actions | Convenience only |
+| `lib/auth/permissions.ts` + `public.my_access()` | Hide UI the role can't use; fail fast in actions | Convenience only |
 | Server actions | Validate input (Zod), call DB as the user | Input validation |
 | **RLS policies + RPC role checks** | **Who can read/write which rows** | **Enforcement** |
 | **Composite foreign keys** | Rows can't reference another tenant's rows | **Enforcement** |
@@ -95,7 +95,8 @@ This is the standard Supabase SaaS pattern, and it scales to thousands of
 providers. Isolation rests on four things:
 
 1. **RLS on every table**, default-deny, with policies that call
-   `private.is_member / is_manager / is_admin(org)`.
+   `private.is_member(org)` and `private.has_permission(org, 'module.action')`
+   (permissions come from the member's role; see section 6).
 2. **Composite foreign keys** `(organisation_id, parent_id)`, so cross-tenant
    references are impossible at the schema level.
 3. **Privileged writes through RPCs** that re-check the role.
@@ -115,3 +116,10 @@ providers. Isolation rests on four things:
   rostering for a Sydney provider therefore sees and edits Sydney times.
 - Recurring series are generated in SQL from local dates, so a 10:00 shift stays at 10:00 across
   daylight-saving changes (tested across 4 April 2027).
+
+## 6. Roles and permissions (1.1.0)
+- `permissions` is a global catalogue of 24 keys (`shifts.manage`, `participants.view_sensitive`, …). Only implemented modules have permissions; a module adds its keys in its own migration and grants them to each organisation's Administrator role.
+- `roles` belong to an organisation. Three built-in roles (Administrator, Rostering coordinator, Support worker) are created for every organisation; custom roles choose a *base*: the manager workspace or the worker app. The base is kept in the legacy `organisation_memberships.role` column so older code keeps working.
+- `role_permissions` links roles to keys; `role_change_events` records every change.
+- The session loads the active membership's role name and permissions from `public.my_access()`; `can(session.active, key)` decides what to show. The database decides what is allowed.
+

@@ -51,7 +51,7 @@ beforeAll(async () => {
   // would otherwise run once per row).
   await db.exec("set session_replication_role = replica");
   await db.query(
-    "insert into public.organisation_memberships (organisation_id, user_id, role) values ($1,$2,'coordinator'),($1,$3,'support_worker')",
+    "insert into public.organisation_memberships (organisation_id, user_id, role, role_id) select $1, u, k::public.org_role, r.id from (values ($2::uuid, 'coordinator'), ($3::uuid, 'support_worker')) v(u, k) join public.roles r on r.organisation_id = $1 and r.system_key = v.k",
     [org, coord, worker],
   );
   await db.exec(`

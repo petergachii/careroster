@@ -13,7 +13,7 @@ const wall = z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
 
 /** Times arrive as local wall-clock values in the organisation's time zone. */
 export async function correctAttendance(input: { assignmentId: string; shiftId: string; clockIn: string; clockOut: string; reason: string }): Promise<ActionResult> {
-  const session = await requirePermission("shifts.allocate");
+  const session = await requirePermission("attendance.manage");
   if (!id.safeParse(input.assignmentId).success) return { error: "Allocation not found." };
   if (!wall.safeParse(input.clockIn).success) return { error: "Enter the start date and time.", fieldErrors: { clockIn: ["Enter the start"] } };
   if (input.clockOut && !wall.safeParse(input.clockOut).success) return { error: "Enter a valid finish.", fieldErrors: { clockOut: ["Enter a valid finish"] } };
@@ -32,7 +32,7 @@ export async function correctAttendance(input: { assignmentId: string; shiftId: 
 }
 
 export async function recordException(input: { shiftId: string; assignmentId: string | null; kind: string; reason: string }): Promise<ActionResult> {
-  await requirePermission("shifts.allocate");
+  await requirePermission("attendance.manage");
   if (!id.safeParse(input.shiftId).success || (input.assignmentId && !id.safeParse(input.assignmentId).success)) return { error: "Shift not found." };
   if (!(MANAGER_EXCEPTION_KINDS as readonly string[]).includes(input.kind)) return { error: "Choose the kind of exception." };
   if (input.reason.trim().length < 3) return { error: "Describe what happened." };
@@ -49,7 +49,7 @@ export async function recordException(input: { shiftId: string; assignmentId: st
 }
 
 export async function resolveException(input: { exceptionId: string; shiftId: string; resolution: string }): Promise<ActionResult> {
-  await requirePermission("shifts.allocate");
+  await requirePermission("attendance.manage");
   if (!id.safeParse(input.exceptionId).success) return { error: "Exception not found." };
   if (input.resolution.trim().length < 3) return { error: "Describe how it was resolved." };
   const supabase = await createClient();

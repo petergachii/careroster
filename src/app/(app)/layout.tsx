@@ -30,7 +30,7 @@ async function AuthedShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-svh overflow-hidden">
-      <Sidebar role={session.active.role} organisationName={session.active.organisationName} logoUrl={logoUrl(session.active.logoPath)} />
+      <Sidebar permissions={session.active.permissions} organisationName={session.active.organisationName} logoUrl={logoUrl(session.active.logoPath)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar
           userId={session.userId}

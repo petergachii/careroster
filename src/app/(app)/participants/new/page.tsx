@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Add participant" };
 
 export default async function NewParticipantPage() {
   const session = await requireOrgSession();
-  if (!can(session.active.role, "participants.manage")) redirect("/participants");
+  if (!can(session.active, "participants.manage")) redirect("/participants");
   return (
     <>
       <PageHeader

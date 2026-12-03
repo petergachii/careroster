@@ -43,8 +43,8 @@ const invite = (as: string, org: string, email: string, role = "support_worker",
 
 describe("invitations", () => {
   it("only administrators of the organisation can invite", async () => {
-    await expect(invite(coordA, orgA, "x@a.test")).rejects.toThrow(/Only administrators/);
-    await expect(invite(adminB, orgA, "x@a.test")).rejects.toThrow(/Only administrators/);
+    await expect(invite(coordA, orgA, "x@a.test")).rejects.toThrow(/do not have permission/);
+    await expect(invite(adminB, orgA, "x@a.test")).rejects.toThrow(/do not have permission/);
   });
 
   it("stores only a hash of the token, and never audits it", async () => {

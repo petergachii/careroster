@@ -52,7 +52,7 @@ export async function amendNote(input: { noteId: string; content: Record<string,
 }
 
 export async function reviewNote(input: { noteId: string; decision: "approve" | "return"; comment: string }): Promise<ActionResult> {
-  await requirePermission("shifts.allocate");
+  await requirePermission("notes.review");
   if (!id.safeParse(input.noteId).success) return { error: "Note not found." };
   const supabase = await createClient();
   const { error } =

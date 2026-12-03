@@ -5,7 +5,6 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth/session";
 import { dbErrorMessage, fieldErrors, type ActionResult } from "@/lib/actions";
-import { ROLES } from "@/lib/auth/permissions";
 import { siteUrl } from "@/lib/site-url";
 import { organisationSchema, type OrganisationInput } from "@/lib/validation/organisation";
 
@@ -49,7 +48,7 @@ export async function setOrganisationLogo(path: string | null): Promise<ActionRe
 
 const inviteSchema = z.object({
   email: z.email("Enter a valid email address").trim().toLowerCase(),
-  role: z.enum(ROLES, "Choose a role"),
+  role_id: z.uuid("Choose a role"),
   employee_id: z.uuid().optional().or(z.literal("")),
 });
 
@@ -59,10 +58,10 @@ export async function inviteUser(_: ActionResult | undefined, formData: FormData
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
 
   const supabase = await createClient();
-  const { data: token, error } = await supabase.rpc("create_invitation", {
+  const { data: token, error } = await supabase.rpc("create_role_invitation", {
     p_org: session.active.organisationId,
     p_email: parsed.data.email,
-    p_role: parsed.data.role,
+    p_role_id: parsed.data.role_id,
     p_employee: parsed.data.employee_id || undefined,
   });
   if (error || !token) return { error: dbErrorMessage(error, "Couldn't create the invitation.") };
@@ -87,8 +86,7 @@ export async function revokeInvitation(id: string): Promise<ActionResult> {
 
 const memberUpdateSchema = z.object({
   membershipId: z.uuid(),
-  role: z.enum(ROLES).optional(),
-  status: z.enum(["active", "suspended"]).optional(),
+  status: z.enum(["active", "suspended"]),
 });
 
 export async function updateMember(input: z.input<typeof memberUpdateSchema>): Promise<ActionResult> {
@@ -113,9 +111,21 @@ export async function updateMember(input: z.input<typeof memberUpdateSchema>): P
   return { ok: true };
 }
 
+/** Move a member to another role. The database refuses roles with more access than the caller holds. */
+export async function assignMemberRole(membershipId: string, roleId: string): Promise<ActionResult> {
+  await requirePermission("users.manage");
+  if (!z.uuid().safeParse(membershipId).success || !z.uuid().safeParse(roleId).success) return { error: "Invalid request." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("assign_member_role", { p_membership: membershipId, p_role: roleId });
+  if (error) return { error: dbErrorMessage(error, "Couldn't change the role.") };
+  revalidatePath("/settings/users");
+  revalidatePath("/settings/roles", "layout");
+  return { ok: true };
+}
+
 /** Turn optional location evidence at clock-in/out on or off for the organisation. */
 export async function setAttendanceLocation(enabled: boolean): Promise<ActionResult> {
-  const session = await requirePermission("organisation.update");
+  const session = await requirePermission("settings.manage");
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_attendance_location", { p_org: session.active.organisationId, p_enabled: enabled });
   if (error) return { error: dbErrorMessage(error, "Couldn't change the setting.") };

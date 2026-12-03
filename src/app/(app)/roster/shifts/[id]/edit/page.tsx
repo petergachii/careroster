@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Edit shift" };
 export default async function EditShiftPage({ params }: PageProps<"/roster/shifts/[id]/edit">) {
   const { id } = await params;
   const session = await requireOrgSession();
-  if (!can(session.active.role, "shifts.manage")) redirect(`/roster/shifts/${id}`);
+  if (!can(session.active, "shifts.manage")) redirect(`/roster/shifts/${id}`);
   const { organisationId, timezone } = session.active;
 
   const [loaded, participants, names, options] = await Promise.all([
@@ -42,7 +42,7 @@ export default async function EditShiftPage({ params }: PageProps<"/roster/shift
             defaultValues={loaded.values}
             participants={opts}
             options={options}
-            canOverride={can(session.active.role, "shifts.override_conflicts")}
+            canOverride={can(session.active, "shifts.override_conflicts")}
             isDraft={loaded.shift.status === "draft"}
             employeeNames={names}
           />
