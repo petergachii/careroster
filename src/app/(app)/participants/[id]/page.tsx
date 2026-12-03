@@ -12,6 +12,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArchiveButton, ContactsPanel, PreferredWorkersPanel, SupportInfoForm } from "./panels";
+import { AlertsPanel, GoalsPanel } from "./alerts-goals";
 
 export const metadata: Metadata = { title: "Participant" };
 
@@ -23,12 +24,14 @@ export default async function ParticipantPage({ params }: PageProps<"/participan
   const canManage = can(session.active.role, "participants.manage");
   const supabase = await createClient();
 
-  const [{ data: p }, { data: info }, { data: contacts }, { data: preferred }, { data: employees }] = await Promise.all([
+  const [{ data: p }, { data: info }, { data: contacts }, { data: preferred }, { data: employees }, { data: alerts }, { data: goals }] = await Promise.all([
     supabase.from("participants").select("*").eq("id", id).eq("organisation_id", orgId).maybeSingle(),
     supabase.from("participant_sensitive_info").select("*").eq("participant_id", id).maybeSingle(),
     supabase.from("participant_contacts").select("*").eq("participant_id", id).order("is_primary", { ascending: false }).order("full_name"),
     supabase.from("participant_preferred_workers").select("employee_id").eq("participant_id", id),
     supabase.from("employees").select("id, first_name, last_name, status").eq("organisation_id", orgId).neq("status", "inactive").order("last_name"),
+    supabase.from("participant_alerts").select("id, severity, title, body, active").eq("participant_id", id).order("created_at"),
+    supabase.from("participant_goals").select("id, goal, details, status").eq("participant_id", id).order("status").order("created_at"),
   ]);
   if (!p) notFound();
 
@@ -64,6 +67,16 @@ export default async function ParticipantPage({ params }: PageProps<"/participan
       />
 
       <div className="grid gap-6 lg:grid-cols-2">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Alerts</CardTitle>
+            <CardDescription>Restricted like support information. Shown first on every confirmed shift.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AlertsPanel participantId={id} alerts={alerts ?? []} canEdit={canManage} />
+          </CardContent>
+        </Card>
+
         <Card>
           <CardHeader>
             <CardTitle>Details</CardTitle>
@@ -107,8 +120,21 @@ export default async function ParticipantPage({ params }: PageProps<"/participan
                 important_support_info: info?.important_support_info ?? "",
                 support_requirements: info?.support_requirements ?? "",
                 risk_information: info?.risk_information ?? "",
+                worker_instructions: info?.worker_instructions ?? "",
+                communication_preferences: info?.communication_preferences ?? "",
+                support_preferences: info?.support_preferences ?? "",
               }}
             />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Goals</CardTitle>
+            <CardDescription>From the participant&apos;s plan. Restricted like support information.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <GoalsPanel participantId={id} goals={goals ?? []} canEdit={canManage} />
           </CardContent>
         </Card>
 

@@ -104,3 +104,10 @@ Adjusted order (reason: support types and location tables are dependencies of la
 
 Each stage: branch → migrations (additive) → database tests → UI → `npm test`, typecheck, lint, build, e2e → CI green → apply migrations to Supabase → merge to `main` → verify production → report.
 A feature counts as done only when its tables, policies, database functions, validation, error handling and UI all work together and are tested.
+
+## 9. Progress
+
+| Stage | Status |
+|---|---|
+| 0 Assessment | ✅ this document |
+| 1 Foundations + mobile worker experience | ✅ migration 0013; support types and locations settings; shift support type/location/contact; participant alerts, goals, instructions and preferences; shift history; worker bottom tab bar, profile page, richer dashboard and shift page; 11 new database tests (88 total). Not yet: outstanding-notes and timesheet counts on the worker dashboard (they arrive with those modules) |

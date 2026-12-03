@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { fullName } from "@/lib/format";
 import { toLocalParts } from "@/lib/tz";
 import type { ShiftInput } from "@/lib/validation/shift";
-import type { ParticipantOption } from "./shift-form";
+import type { ParticipantOption, ShiftFormOptions } from "./shift-form";
 
 export async function participantOptions(orgId: string): Promise<ParticipantOption[]> {
   const supabase = await createClient();
@@ -22,6 +22,24 @@ export async function participantOptions(orgId: string): Promise<ParticipantOpti
     state: p.state,
     postcode: p.postcode,
   }));
+}
+
+/** Support types, service locations and possible contact people for the shift form. */
+export async function shiftFormOptions(orgId: string): Promise<ShiftFormOptions> {
+  const supabase = await createClient();
+  const [{ data: types }, { data: locations }, { data: members }] = await Promise.all([
+    supabase.from("support_types").select("id, name, active, default_required_workers").eq("organisation_id", orgId).order("sort_order").order("name"),
+    supabase.from("service_locations").select("id, name, active, address_line1, suburb, state, postcode").eq("organisation_id", orgId).order("name"),
+    supabase.rpc("list_members", { p_org: orgId }),
+  ]);
+  type Member = { user_id: string; full_name: string | null; email: string; role: string; status: string };
+  return {
+    supportTypes: (types ?? []).map((t) => ({ id: t.id, name: t.name, active: t.active, defaultWorkers: t.default_required_workers })),
+    locations: (locations ?? []).map((l) => ({ ...l })),
+    contacts: ((members ?? []) as Member[])
+      .filter((m) => m.status === "active" && (m.role === "administrator" || m.role === "coordinator"))
+      .map((m) => ({ id: m.user_id, name: m.full_name || m.email })),
+  };
 }
 
 export async function employeeNames(orgId: string) {
@@ -43,7 +61,9 @@ export async function shiftFormValues(shiftId: string, orgId: string, tz: string
   const end = toLocalParts(s.ends_at, tz);
   const values: ShiftInput = {
     title: s.title,
-    category: s.category,
+    support_type_id: s.support_type_id ?? "",
+    service_location_id: s.service_location_id ?? "",
+    contact_user_id: s.contact_user_id ?? "",
     status: s.status === "draft" ? "draft" : "open",
     date: start.date,
     start_time: start.time,

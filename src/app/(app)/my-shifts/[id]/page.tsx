@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import { CalendarClock, Lock, MapPin, Phone, ShieldAlert, UserRound } from "lucide-react";
+import { CalendarClock, ClipboardList, Lock, MapPin, Phone, ShieldAlert, Target, UserRound } from "lucide-react";
 import { requireOrgSession } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { getMyEmployee } from "@/lib/auth/employee";
@@ -9,6 +9,7 @@ import { label } from "@/lib/domain";
 import { fullName } from "@/lib/format";
 import { formatShiftTime } from "@/lib/tz";
 import { PageHeader } from "@/components/page-header";
+import { ParticipantAlerts, type ParticipantAlert } from "@/components/participant-alerts";
 import { StatusBadge } from "@/components/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RespondButtons } from "../respond-buttons";
@@ -16,11 +17,31 @@ import { RespondButtons } from "../respond-buttons";
 export const metadata: Metadata = { title: "Shift" };
 
 type Participant = { id: string; first_name: string; last_name: string; preferred_name: string | null; phone: string | null; preferred_communication: string | null };
+type Info = {
+  participant_id: string;
+  important_support_info: string | null;
+  support_requirements: string | null;
+  risk_information: string | null;
+  worker_instructions: string | null;
+  communication_preferences: string | null;
+  support_preferences: string | null;
+};
+type One<T> = T | T[] | null;
+const first = <T,>(v: One<T>) => (Array.isArray(v) ? v[0] : v) ?? null;
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <div className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</div>
+      <div className="mt-0.5 whitespace-pre-wrap">{children}</div>
+    </div>
+  );
+}
 
 /**
  * What a support worker sees for their own shift. Every query runs under
  * RLS: participant details appear only while the worker is allocated, and
- * support/risk information only once they've accepted or been assigned.
+ * support information, alerts and goals only once they've accepted or been assigned.
  */
 export default async function MyShiftPage({ params }: PageProps<"/my-shifts/[id]">) {
   const { id } = await params;
@@ -31,48 +52,73 @@ export default async function MyShiftPage({ params }: PageProps<"/my-shifts/[id]
   if (!me) notFound();
 
   const supabase = await createClient();
-  const [{ data: s }, { data: mine }] = await Promise.all([
-    supabase.from("shifts").select("id, title, category, status, starts_at, ends_at, description, location_name, address_line1, suburb, state, postcode").eq("id", id).maybeSingle(),
+  const [{ data: s }, { data: mine }, { data: org }] = await Promise.all([
+    supabase
+      .from("shifts")
+      .select(
+        "id, title, category, status, starts_at, ends_at, description, location_name, address_line1, suburb, state, postcode, contact_user_id, " +
+          "support_types(name, worker_instructions), service_locations(name, phone)",
+      )
+      .eq("id", id)
+      .maybeSingle(),
     supabase.from("shift_assignments").select("id, status").eq("shift_id", id).eq("employee_id", me.id).maybeSingle(),
+    supabase.from("organisations").select("phone").eq("id", organisationId).single(),
   ]);
   if (!s || !mine) notFound();
+  const shift = s as unknown as {
+    id: string; title: string; category: string; status: string; starts_at: string; ends_at: string; description: string | null;
+    location_name: string | null; address_line1: string | null; suburb: string | null; state: string | null; postcode: string | null;
+    contact_user_id: string | null;
+    support_types: One<{ name: string; worker_instructions: string | null }>;
+    service_locations: One<{ name: string; phone: string | null }>;
+  };
+  const supportType = first(shift.support_types);
+  const location = first(shift.service_locations);
 
-  const { data: sp } = await supabase
-    .from("shift_participants")
-    .select("participants(id, first_name, last_name, preferred_name, phone, preferred_communication)")
-    .eq("shift_id", id);
-  const people = (sp ?? [])
-    .map((r: { participants: Participant | Participant[] | null }) => (Array.isArray(r.participants) ? r.participants[0] : r.participants))
-    .filter(Boolean) as Participant[];
+  const [{ data: sp }, { data: contact }] = await Promise.all([
+    supabase.from("shift_participants").select("participants(id, first_name, last_name, preferred_name, phone, preferred_communication)").eq("shift_id", id),
+    shift.contact_user_id ? supabase.from("user_profiles").select("full_name, phone").eq("id", shift.contact_user_id).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
+  const people = (sp ?? []).map((r: { participants: One<Participant> }) => first(r.participants)).filter(Boolean) as Participant[];
   const ids = people.map((p) => p.id);
+  const none = Promise.resolve({ data: [] as never[] });
 
-  const [{ data: info }, { data: contacts }] = await Promise.all([
-    ids.length ? supabase.from("participant_sensitive_info").select("participant_id, important_support_info, support_requirements, risk_information").in("participant_id", ids) : Promise.resolve({ data: [] }),
-    ids.length ? supabase.from("participant_contacts").select("participant_id, full_name, relationship, phone, is_primary").in("participant_id", ids).order("is_primary", { ascending: false }) : Promise.resolve({ data: [] }),
+  const [{ data: info }, { data: contacts }, { data: alerts }, { data: goals }] = await Promise.all([
+    ids.length
+      ? supabase.from("participant_sensitive_info").select("participant_id, important_support_info, support_requirements, risk_information, worker_instructions, communication_preferences, support_preferences").in("participant_id", ids)
+      : none,
+    ids.length ? supabase.from("participant_contacts").select("participant_id, full_name, relationship, phone, is_primary").in("participant_id", ids).order("is_primary", { ascending: false }) : none,
+    ids.length ? supabase.from("participant_alerts").select("id, participant_id, severity, title, body").in("participant_id", ids).eq("active", true) : none,
+    ids.length ? supabase.from("participant_goals").select("id, participant_id, goal, details").in("participant_id", ids).eq("status", "active") : none,
   ]);
 
-  const t = formatShiftTime(s.starts_at, s.ends_at, timezone);
-  const address = [s.address_line1, [s.suburb, s.state, s.postcode].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  const t = formatShiftTime(shift.starts_at, shift.ends_at, timezone);
+  const address = [shift.address_line1, [shift.suburb, shift.state, shift.postcode].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   const confirmed = ["assigned", "accepted"].includes(mine.status);
+  const cancelled = shift.status === "cancelled" || mine.status === "cancelled";
+  const allAlerts = (alerts ?? []) as (ParticipantAlert & { participant_id: string })[];
+  const contactPhone = contact?.phone || location?.phone || org?.phone || null;
 
   return (
     <>
       <PageHeader
         title={
           <span className="flex flex-wrap items-center gap-3">
-            {s.title} <StatusBadge value={s.status === "cancelled" ? "cancelled" : mine.status} />
+            {shift.title} <StatusBadge value={shift.status === "cancelled" ? "cancelled" : mine.status} />
           </span>
         }
-        description={label(s.category)}
-        crumbs={[{ label: "My shifts", href: "/my-shifts" }, { label: s.title }]}
+        description={supportType?.name ?? label(shift.category)}
+        crumbs={[{ label: "My shifts", href: "/my-shifts" }, { label: shift.title }]}
       />
 
-      {s.status !== "cancelled" && ["offered", "assigned"].includes(mine.status) && (
+      {!cancelled && ["offered", "assigned"].includes(mine.status) && (
         <div className="mb-6 rounded-xl border bg-card p-4">
           <p className="mb-3 text-sm">{mine.status === "offered" ? "You've been offered this shift." : "You've been assigned this shift. Please confirm."}</p>
           <RespondButtons assignmentId={mine.id} status={mine.status} />
         </div>
       )}
+
+      {confirmed && allAlerts.length > 0 && <ParticipantAlerts alerts={allAlerts} className="mb-6" />}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
@@ -87,7 +133,10 @@ export default async function MyShiftPage({ params }: PageProps<"/my-shifts/[id]
             <div className="flex gap-3">
               <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
               <div>
-                <div>{s.location_name ?? "Location not set"}</div>
+                <div>
+                  {shift.location_name ?? "Location not set"}
+                  {location && <span className="text-muted-foreground"> · {location.name}</span>}
+                </div>
                 {address && (
                   <a
                     className="text-primary hover:underline"
@@ -100,19 +149,31 @@ export default async function MyShiftPage({ params }: PageProps<"/my-shifts/[id]
                 )}
               </div>
             </div>
-            {s.description && <p className="whitespace-pre-wrap text-muted-foreground">{s.description}</p>}
+            <div className="flex gap-3">
+              <Phone className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+              <div>
+                <div>Contact: {contact?.full_name || "your coordinator"}</div>
+                {contactPhone && (
+                  <a href={`tel:${contactPhone}`} className="text-primary hover:underline">
+                    {contactPhone}
+                  </a>
+                )}
+              </div>
+            </div>
+            {shift.description && <p className="whitespace-pre-wrap text-muted-foreground">{shift.description}</p>}
+            {supportType?.worker_instructions && (
+              <div className="flex gap-3">
+                <ClipboardList className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <Section title={`${supportType.name} — standard instructions`}>{supportType.worker_instructions}</Section>
+              </div>
+            )}
           </CardContent>
         </Card>
 
         {people.map((p) => {
-          const i = (info ?? []).find((x: { participant_id: string }) => x.participant_id === p.id) as
-            | { important_support_info: string | null; support_requirements: string | null; risk_information: string | null }
-            | undefined;
-          const cs = (contacts ?? []).filter((c: { participant_id: string }) => c.participant_id === p.id) as {
-            full_name: string;
-            relationship: string | null;
-            phone: string | null;
-          }[];
+          const i = ((info ?? []) as Info[]).find((x) => x.participant_id === p.id);
+          const pGoals = ((goals ?? []) as { participant_id: string; id: string; goal: string; details: string | null }[]).filter((g) => g.participant_id === p.id);
+          const cs = ((contacts ?? []) as { participant_id: string; full_name: string; relationship: string | null; phone: string | null }[]).filter((c) => c.participant_id === p.id);
           return (
             <Card key={p.id}>
               <CardHeader>
@@ -127,24 +188,37 @@ export default async function MyShiftPage({ params }: PageProps<"/my-shifts/[id]
                     <div className="flex items-center gap-2 font-medium">
                       <ShieldAlert className="size-4 text-primary" aria-hidden /> Support information
                     </div>
-                    {[
-                      ["Important", i.important_support_info],
-                      ["Support needs", i.support_requirements],
-                      ["Risks and management", i.risk_information],
-                    ].map(([h, v]) =>
-                      v ? (
-                        <div key={h as string}>
-                          <div className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{h}</div>
-                          <p className="whitespace-pre-wrap">{v}</p>
-                        </div>
-                      ) : null,
-                    )}
+                    {(
+                      [
+                        ["Important", i.important_support_info],
+                        ["Instructions", i.worker_instructions],
+                        ["Support needs", i.support_requirements],
+                        ["Communication", i.communication_preferences],
+                        ["Preferences", i.support_preferences],
+                        ["Risks and management", i.risk_information],
+                      ] as const
+                    ).map(([h, v]) => (v ? <Section key={h} title={h}>{v}</Section> : null))}
                   </div>
                 ) : (
                   <p className="flex items-center gap-2 text-muted-foreground">
                     <Lock className="size-4" aria-hidden />
                     {confirmed ? "No support information recorded." : "Support information is shown once you accept the shift."}
                   </p>
+                )}
+                {confirmed && pGoals.length > 0 && (
+                  <div className="grid gap-1">
+                    <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                      <Target className="size-3.5" aria-hidden /> Goals
+                    </div>
+                    <ul className="grid list-disc gap-1 pl-5">
+                      {pGoals.map((g) => (
+                        <li key={g.id}>
+                          {g.goal}
+                          {g.details && <span className="block text-muted-foreground">{g.details}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
                 {cs.length > 0 && (
                   <div className="grid gap-1">

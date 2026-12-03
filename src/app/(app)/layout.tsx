@@ -3,6 +3,7 @@ import { requireOrgSession } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { Sidebar } from "@/components/app-shell/sidebar";
 import { Topbar } from "@/components/app-shell/topbar";
+import { MobileTabs } from "@/components/app-shell/mobile-tabs";
 import { logoUrl } from "@/lib/env";
 
 /**
@@ -42,6 +43,7 @@ async function AuthedShell({ children }: { children: React.ReactNode }) {
         <main id="main" className="flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-6xl p-4 sm:p-6 lg:p-8">{children}</div>
         </main>
+        {session.active.role === "support_worker" && <MobileTabs unread={count ?? 0} />}
       </div>
     </div>
   );

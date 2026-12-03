@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fromLocal, formatShiftTime, toLocalParts } from "@/lib/tz";
 import { shiftHours, shiftSchema, toSavePayload } from "./shift";
 
-const base = { title: "Morning routine", category: "personal_care", date: "2027-01-11", start_time: "07:00", end_time: "09:30" };
+const base = { title: "Morning routine", support_type_id: "4d6c7a8e-1f2b-4c3d-9e8f-0a1b2c3d4e5f", date: "2027-01-11", start_time: "07:00", end_time: "09:30" };
 
 describe("shift validation", () => {
   it("accepts a simple shift and defaults to published, one worker, no repeat", () => {

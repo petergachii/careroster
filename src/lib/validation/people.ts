@@ -72,6 +72,20 @@ export const supportInfoSchema = z.object({
   important_support_info: optionalText(5000),
   support_requirements: optionalText(5000),
   risk_information: optionalText(5000),
+  worker_instructions: optionalText(4000),
+  communication_preferences: optionalText(2000),
+  support_preferences: optionalText(2000),
+});
+
+export const alertSchema = z.object({
+  severity: z.enum(["info", "warning", "critical"], "Choose a level"),
+  title: z.string().trim().min(2, "Enter a short title").max(120),
+  body: optionalText(2000),
+});
+
+export const goalSchema = z.object({
+  goal: z.string().trim().min(2, "Describe the goal").max(500),
+  details: optionalText(2000),
 });
 
 export const contactSchema = z.object({
@@ -141,3 +155,21 @@ export const certificationSchema = z
     message: "Expiry must be after the issue date",
     path: ["expires_on"],
   });
+
+/** What a worker may change on their own employee record. */
+export const myContactSchema = z.object({
+  phone: optionalText(20),
+  address_line1: optionalText(200),
+  suburb: optionalText(100),
+  state: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v : null))
+    .refine((v) => v === null || ["ACT", "NSW", "NT", "QLD", "SA", "TAS", "VIC", "WA"].includes(v), "Choose a state"),
+  postcode: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v : null))
+    .refine((v) => v === null || /^\d{4}$/.test(v), "Enter a 4-digit postcode"),
+});

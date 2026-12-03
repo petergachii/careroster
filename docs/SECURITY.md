@@ -75,6 +75,14 @@ The isolation tests were mutation-checked: replacing a participant policy with
 - **Supabase advisor findings accepted by design:** the `SECURITY DEFINER` functions callable by signed-in users are the intended API (`create_organisation`, `assign_worker`, `save_shift`, etc.). Each checks the caller's role and organisation itself, and direct table writes they protect are blocked by RLS. `get_invitation` is callable signed-out on purpose so the invite page can show who the invitation is for; given the full 64-character token, it returns only the organisation name, role, invited email and whether the invitation is open, accepted, revoked or expired. Tokens can't be guessed or enumerated. Unused-index notices reflect the tiny current data volume.
 - **Open advisor finding that needs you:** leaked-password protection (Supabase dashboard setting).
 
+### Phase 2 Stage 1
+- New tables follow the same model: organisation-owned, composite foreign keys, RLS default-deny, audit trigger (alerts and goals are redacted in the audit log).
+- Participant alerts and goals use the **sensitive** rule (assigned/accepted workers only, ±7/14 days), not the basic profile rule.
+- `shift_events` has no write policies; only database functions and triggers add to it, so the history can't be edited from the app.
+- Workers can change only their own phone and address (`update_my_contact_details`); everything else on the employee record stays administrator-only.
+- `private.can_manage(org, location)` is the single management check for Phase 2 policies; it ignores the location until location scoping is designed and reviewed (PHASE2_PLAN.md section 6).
+- Allocation now flags workers missing a credential the support type requires (`missing_credential`); like other conflicts, only an administrator can override it, with a reason.
+
 ## Known risks and follow-ups
 1. **Leaked-password protection, MFA and rate limits** are Supabase project settings. Turn them on before go-live (see DEPLOYMENT.md).
 2. **Certificate document uploads** are not built yet. When they are, they need a *private* bucket (unlike logos) with signed URLs.

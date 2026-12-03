@@ -15,6 +15,7 @@ Migrations live in `supabase/migrations/` and are the source of truth:
 | `…0010_dashboards_notifications.sql` | `upcoming_conflicts` RPC (managers only), `mark_notifications_read`, `notifications` added to the Realtime publication |
 | `…0011_rls_performance.sql` | Set-based read policies on shifts, shift_participants, shift_assignments and participants (same rules, evaluated once per query) |
 | `…0012_fk_indexes.sql` | Partial indexes covering the remaining foreign keys (advisor clean-up) |
+| `…0013_phase2_foundations.sql` | Support types (+ required credentials), service locations (+ employee/participant links), shift support type / location / contact person, participant alerts and goals, extra sensitive fields (instructions, communication and support preferences), `shift_events` timeline, `private.can_manage`, `update_my_contact_details`; `save_shift` and `get_shift_conflicts` extended (missing credential check) |
 | `…0007_invitations_and_storage.sql` | `invitations` table and functions (`create_invitation`, `get_invitation`, `accept_invitation`, `revoke_invitation`, `list_members`); `organisation-logos` storage bucket and policies |
 
 ## Entity relationships
@@ -104,3 +105,16 @@ and `in_progress` are set explicitly and are never overwritten.
 Each new tenant table needs: an `organisation_id` column, composite FKs,
 `enable row level security`, policies, and `revoke all … from anon` (Supabase
 grants new tables to `anon` by default). Add a test in `tests/db/`.
+
+### Phase 2 additions (0013)
+| Table | Purpose | Who can read | Who can write |
+|---|---|---|---|
+| `support_types` | Configurable kinds of service (seeded with 10 per organisation) | all members | administrators |
+| `support_type_requirements` | Credentials (certification kinds) a worker must hold for a support type | all members | administrators |
+| `service_locations` | Head office, branches, SIL homes, programs | all members | administrators |
+| `employee_locations`, `participant_locations` | Who belongs where (used for location scoping later) | managers (+ own rows for workers) | administrators / managers |
+| `participant_alerts` | Pinned alerts with severity | managers; workers assigned/accepted on a current shift | managers |
+| `participant_goals` | Goals from the participant's plan | as alerts | managers |
+| `shift_events` | Append-only shift history | managers; workers allocated to the shift | database functions and triggers only |
+
+`shifts.category` is kept and set from the support type, so older code and exports still work.

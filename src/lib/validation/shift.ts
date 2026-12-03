@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { SHIFT_CATEGORIES } from "@/lib/domain";
 import { AU_STATES } from "@/lib/validation/organisation";
 
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Enter a time");
@@ -8,7 +7,9 @@ const opt = (max: number) => z.string().trim().max(max).optional().default("");
 export const shiftSchema = z
   .object({
     title: z.string().trim().min(2, "Enter a title").max(200),
-    category: z.enum(SHIFT_CATEGORIES, "Choose a category"),
+    support_type_id: z.uuid("Choose a support type"),
+    service_location_id: z.union([z.uuid(), z.literal("")]).optional().default(""),
+    contact_user_id: z.union([z.uuid(), z.literal("")]).optional().default(""),
     status: z.enum(["draft", "open"]).default("open"),
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date"),
     start_time: time,
@@ -57,7 +58,9 @@ export function toSavePayload(s: Shift, id: string | null) {
   return {
     id,
     title: s.title,
-    category: s.category,
+    support_type_id: s.support_type_id,
+    service_location_id: s.service_location_id || null,
+    contact_user_id: s.contact_user_id || null,
     status: s.status,
     date: s.date,
     start_time: s.start_time,

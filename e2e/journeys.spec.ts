@@ -39,7 +39,7 @@ async function checkPage(page: Page, path: string) {
 
 test("administrator can open every main area", async ({ page }) => {
   await signIn(page, env.E2E_ADMIN_EMAIL!, env.E2E_ADMIN_PASSWORD!);
-  for (const path of ["/dashboard", "/roster", "/participants", "/employees", "/availability", "/notifications", "/settings", "/settings/users"]) {
+  for (const path of ["/dashboard", "/roster", "/participants", "/employees", "/availability", "/notifications", "/profile", "/settings", "/settings/users", "/settings/support-types", "/settings/locations"]) {
     await checkPage(page, path);
   }
 });
@@ -52,9 +52,11 @@ test("administrator can start a new shift from the roster", async ({ page }) => 
 
 test("support worker sees their own areas and not management pages", async ({ page }) => {
   await signIn(page, env.E2E_WORKER_EMAIL!, env.E2E_WORKER_PASSWORD!);
-  for (const path of ["/dashboard", "/my-shifts", "/availability", "/notifications"]) {
+  for (const path of ["/dashboard", "/my-shifts", "/availability", "/notifications", "/profile"]) {
     await checkPage(page, path);
   }
+  // Phones get the bottom tab bar.
+  if ((page.viewportSize()?.width ?? 1200) < 768) await expect(page.getByRole("navigation", { name: "Quick navigation" })).toBeVisible();
   // Management pages send workers back to their dashboard.
   await page.goto("/employees");
   await expect(page).toHaveURL(/\/dashboard/);

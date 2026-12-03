@@ -35,6 +35,15 @@ export type ShiftCategory = (typeof SHIFT_CATEGORIES)[number];
 export const SHIFT_STATUSES = ["draft", "open", "offered", "assigned", "accepted", "declined", "in_progress", "completed", "cancelled"] as const;
 export type ShiftStatus = (typeof SHIFT_STATUSES)[number];
 
+export const LOCATION_KINDS = ["head_office", "branch", "sil_home", "community", "program", "other"] as const;
+export type LocationKind = (typeof LOCATION_KINDS)[number];
+
+export const ALERT_SEVERITIES = ["info", "warning", "critical"] as const;
+export type AlertSeverity = (typeof ALERT_SEVERITIES)[number];
+
+export const GOAL_STATUSES = ["active", "achieved", "discontinued"] as const;
+export type GoalStatus = (typeof GOAL_STATUSES)[number];
+
 export const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
 export const MEMBERSHIP_STATUSES = ["active", "invited", "suspended"] as const;
@@ -67,6 +76,18 @@ export const LABELS: Record<string, string> = {
   expired: "Expired",
   barred: "Barred",
   not_applicable: "Not applicable",
+  // service locations
+  head_office: "Head office",
+  branch: "Branch",
+  sil_home: "SIL home",
+  community: "Community location",
+  program: "Program",
+  // alerts and goals
+  info: "Information",
+  warning: "Warning",
+  critical: "Critical",
+  achieved: "Achieved",
+  discontinued: "Discontinued",
   // certifications
   first_aid: "First aid",
   cpr: "CPR",

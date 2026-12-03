@@ -13,7 +13,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { ActionResult } from "@/lib/actions";
-import { label, SHIFT_CATEGORIES, WEEKDAYS } from "@/lib/domain";
+import { WEEKDAYS } from "@/lib/domain";
 import { AU_STATES } from "@/lib/validation/organisation";
 import { shiftHours, shiftSchema, type Shift, type ShiftInput } from "@/lib/validation/shift";
 import { saveShift } from "./actions";
@@ -27,10 +27,17 @@ export type ParticipantOption = {
   postcode: string | null;
 };
 
+export type ShiftFormOptions = {
+  supportTypes: { id: string; name: string; active: boolean; defaultWorkers: number }[];
+  locations: { id: string; name: string; active: boolean; address_line1: string | null; suburb: string | null; state: string | null; postcode: string | null }[];
+  contacts: { id: string; name: string }[];
+};
+
 export function ShiftForm({
   shiftId,
   defaultValues,
   participants,
+  options,
   canOverride,
   isDraft,
   employeeNames,
@@ -38,6 +45,7 @@ export function ShiftForm({
   shiftId: string | null;
   defaultValues: ShiftInput;
   participants: ParticipantOption[];
+  options: ShiftFormOptions;
   canOverride: boolean;
   isDraft: boolean;
   employeeNames: Record<string, string>;
@@ -51,7 +59,14 @@ export function ShiftForm({
   });
   const e = (k: keyof ShiftInput) => formState.errors[k]?.message as string | undefined;
 
-  const [startTime, endTime, repeat, repeatEnd, selected] = useWatch({ control, name: ["start_time", "end_time", "repeat", "repeat_end", "participant_ids"] });
+  const [startTime, endTime, repeat, repeatEnd, selected, locationId] = useWatch({
+    control,
+    name: ["start_time", "end_time", "repeat", "repeat_end", "participant_ids", "service_location_id"],
+  });
+  // Inactive support types/locations stay selectable only if this shift already uses them.
+  const supportTypes = options.supportTypes.filter((t) => t.active || t.id === defaultValues.support_type_id);
+  const locations = options.locations.filter((l) => l.active || l.id === defaultValues.service_location_id);
+  const chosenLocation = options.locations.find((l) => l.id === locationId);
   const hours = startTime && endTime && startTime !== endTime ? shiftHours(startTime, endTime) : null;
   const overnight = Boolean(startTime && endTime && endTime <= startTime);
 
@@ -102,11 +117,19 @@ export function ShiftForm({
           <FormField id="title" label="Title" required error={e("title")}>
             <Input {...register("title")} placeholder="e.g. Morning routine" />
           </FormField>
-          <FormField id="category" label="Support category" required error={e("category")}>
-            <NativeSelect {...register("category")}>
-              {SHIFT_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {label(c)}
+          <FormField id="support_type_id" label="Support type" required error={e("support_type_id")}>
+            <NativeSelect
+              {...register("support_type_id", {
+                onChange: (ev) => {
+                  const t = options.supportTypes.find((x) => x.id === ev.target.value);
+                  if (t && !shiftId) setValue("required_workers", t.defaultWorkers);
+                },
+              })}
+            >
+              <option value="">Choose…</option>
+              {supportTypes.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
                 </option>
               ))}
             </NativeSelect>
@@ -250,6 +273,46 @@ export function ShiftForm({
 
       <fieldset className="grid gap-5">
         <legend className="mb-1 text-sm font-semibold">Location</legend>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <FormField id="service_location_id" label="Service location" hint="Branch, SIL home or program this shift belongs to (optional)." error={e("service_location_id")}>
+            <NativeSelect {...register("service_location_id")}>
+              <option value="">None</option>
+              {locations.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </FormField>
+          <FormField id="contact_user_id" label="Contact person" hint="The coordinator workers contact about this shift." error={e("contact_user_id")}>
+            <NativeSelect {...register("contact_user_id")}>
+              <option value="">Not set</option>
+              {options.contacts.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </FormField>
+        </div>
+        {chosenLocation?.address_line1 && (
+          <div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setValue("location_name", chosenLocation.name);
+                setValue("address_line1", chosenLocation.address_line1 ?? "");
+                setValue("suburb", chosenLocation.suburb ?? "");
+                setValue("state", chosenLocation.state ?? "");
+                setValue("postcode", chosenLocation.postcode ?? "");
+              }}
+            >
+              Use {chosenLocation.name}&apos;s address
+            </Button>
+          </div>
+        )}
         <div className="grid gap-5 sm:grid-cols-2">
           <FormField id="location_name" label="Location name" error={e("location_name")}>
             <Input {...register("location_name")} placeholder="e.g. Participant's home, Day centre" />

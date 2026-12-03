@@ -5,7 +5,7 @@ import { can } from "@/lib/auth/permissions";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import type { ShiftInput } from "@/lib/validation/shift";
-import { employeeNames, participantOptions, shiftFormValues } from "../../data";
+import { employeeNames, participantOptions, shiftFormOptions, shiftFormValues } from "../../data";
 import { ShiftForm } from "../../shift-form";
 
 export const metadata: Metadata = { title: "New shift" };
@@ -19,11 +19,13 @@ export default async function NewShiftPage({ searchParams }: PageProps<"/roster/
   const { organisationId, timezone } = session.active;
   const sp = await searchParams;
 
-  const [participants, names] = await Promise.all([participantOptions(organisationId), employeeNames(organisationId)]);
+  const [participants, names, options] = await Promise.all([participantOptions(organisationId), employeeNames(organisationId), shiftFormOptions(organisationId)]);
+  const firstType = options.supportTypes.find((t) => t.active);
 
   let values: ShiftInput = {
     title: "",
-    category: "community_access",
+    support_type_id: firstType?.id ?? "",
+    contact_user_id: session.userId,
     status: "open",
     date: isDate(sp.date) ? sp.date : new Date().toLocaleDateString("en-CA", { timeZone: timezone }),
     start_time: isTime(sp.start) ? sp.start : "09:00",
@@ -54,6 +56,7 @@ export default async function NewShiftPage({ searchParams }: PageProps<"/roster/
             shiftId={null}
             defaultValues={values}
             participants={participants}
+            options={options}
             canOverride={can(session.active.role, "shifts.override_conflicts")}
             isDraft
             employeeNames={names}

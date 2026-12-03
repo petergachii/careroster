@@ -6,7 +6,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth/session";
 import { dbErrorMessage, fieldErrors, type ActionResult } from "@/lib/actions";
-import { contactSchema, participantSchema, supportInfoSchema, type ParticipantInput } from "@/lib/validation/people";
+import { alertSchema, contactSchema, goalSchema, participantSchema, supportInfoSchema, type ParticipantInput } from "@/lib/validation/people";
 
 const id = z.uuid();
 
@@ -119,6 +119,66 @@ export async function setPreferredWorker(participantId: string, employeeId: stri
         .eq("employee_id", employeeId)
         .eq("organisation_id", orgId);
   if (error) return { error: dbErrorMessage(error, "Couldn't update preferred workers.") };
+  revalidatePath(`/participants/${participantId}`);
+  return { ok: true };
+}
+
+export async function addAlert(participantId: string, _: ActionResult | undefined, formData: FormData): Promise<ActionResult> {
+  const session = await requirePermission("participants.manage");
+  const parsed = alertSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
+  const supabase = await createClient();
+  const { error } = await supabase.from("participant_alerts").insert({
+    ...parsed.data,
+    participant_id: participantId,
+    organisation_id: session.active.organisationId,
+    created_by: session.userId,
+  });
+  if (error) return { error: dbErrorMessage(error, "Couldn't add the alert.") };
+  revalidatePath(`/participants/${participantId}`);
+  return { ok: true };
+}
+
+export async function setAlertActive(participantId: string, alertId: string, active: boolean): Promise<ActionResult> {
+  const session = await requirePermission("participants.manage");
+  if (!id.safeParse(alertId).success) return { error: "Alert not found." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("participant_alerts")
+    .update({ active })
+    .eq("id", alertId)
+    .eq("organisation_id", session.active.organisationId);
+  if (error) return { error: dbErrorMessage(error, "Couldn't update the alert.") };
+  revalidatePath(`/participants/${participantId}`);
+  return { ok: true };
+}
+
+export async function addGoal(participantId: string, _: ActionResult | undefined, formData: FormData): Promise<ActionResult> {
+  const session = await requirePermission("participants.manage");
+  const parsed = goalSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
+  const supabase = await createClient();
+  const { error } = await supabase.from("participant_goals").insert({
+    ...parsed.data,
+    participant_id: participantId,
+    organisation_id: session.active.organisationId,
+    created_by: session.userId,
+  });
+  if (error) return { error: dbErrorMessage(error, "Couldn't add the goal.") };
+  revalidatePath(`/participants/${participantId}`);
+  return { ok: true };
+}
+
+export async function setGoalStatus(participantId: string, goalId: string, status: "active" | "achieved" | "discontinued"): Promise<ActionResult> {
+  const session = await requirePermission("participants.manage");
+  if (!id.safeParse(goalId).success || !["active", "achieved", "discontinued"].includes(status)) return { error: "Goal not found." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("participant_goals")
+    .update({ status })
+    .eq("id", goalId)
+    .eq("organisation_id", session.active.organisationId);
+  if (error) return { error: dbErrorMessage(error, "Couldn't update the goal.") };
   revalidatePath(`/participants/${participantId}`);
   return { ok: true };
 }

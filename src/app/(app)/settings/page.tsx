@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Users } from "lucide-react";
+import { ListChecks, MapPin, Users } from "lucide-react";
 import { requireOrgSession } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -32,11 +32,23 @@ export default async function SettingsPage() {
         title="Organisation settings"
         crumbs={[{ label: "Settings" }]}
         actions={
-          <Button asChild variant="outline">
-            <Link href="/settings/users">
-              <Users /> Users and invitations
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link href="/settings/users">
+                <Users /> Users and invitations
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/settings/support-types">
+                <ListChecks /> Support types
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/settings/locations">
+                <MapPin /> Locations
+              </Link>
+            </Button>
+          </div>
         }
       />
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">

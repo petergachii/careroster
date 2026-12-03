@@ -1,7 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { CalendarClock, Copy, MapPin, Pencil, Repeat, Users } from "lucide-react";
+import {
+  CalendarClock,
+  ClipboardList,
+  Copy,
+  MapPin,
+  Pencil,
+  Phone,
+  Repeat,
+  Users,
+} from "lucide-react";
 import { requireOrgSession } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -9,54 +18,148 @@ import { label } from "@/lib/domain";
 import { formatDateTime, fullName } from "@/lib/format";
 import { formatShiftTime, toLocalParts } from "@/lib/tz";
 import { PageHeader } from "@/components/page-header";
+import { ShiftTimeline, type ShiftEvent } from "@/components/shift-timeline";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { AllocationPanel, type Allocation, type Candidate } from "./allocation-panel";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  AllocationPanel,
+  type Allocation,
+  type Candidate,
+} from "./allocation-panel";
 import { ShiftActions } from "./shift-actions";
 
 export const metadata: Metadata = { title: "Shift" };
 
-export default async function ShiftPage({ params }: PageProps<"/roster/shifts/[id]">) {
+export default async function ShiftPage({
+  params,
+}: PageProps<"/roster/shifts/[id]">) {
   const { id } = await params;
   const session = await requireOrgSession();
   if (!can(session.active.role, "shifts.view_all")) redirect("/dashboard");
   const { organisationId, timezone, role } = session.active;
   const supabase = await createClient();
 
-  const { data: s } = await supabase.from("shifts").select("*").eq("id", id).eq("organisation_id", organisationId).maybeSingle();
+  const { data: s } = await supabase
+    .from("shifts")
+    .select("*, support_types(name), service_locations(name)")
+    .eq("id", id)
+    .eq("organisation_id", organisationId)
+    .maybeSingle();
   if (!s) notFound();
 
   const editable = !["cancelled", "completed"].includes(s.status);
-  const [{ data: sp }, { data: notes }, { data: assignments }, { data: candidates }] = await Promise.all([
-    supabase.from("shift_participants").select("participant_id, participants(id, first_name, last_name, preferred_name)").eq("shift_id", id),
-    supabase.from("shift_internal_notes").select("notes").eq("shift_id", id).maybeSingle(),
+  const [
+    { data: sp },
+    { data: notes },
+    { data: assignments },
+    { data: candidates },
+    { data: events },
+  ] = await Promise.all([
+    supabase
+      .from("shift_participants")
+      .select(
+        "participant_id, participants(id, first_name, last_name, preferred_name)",
+      )
+      .eq("shift_id", id),
+    supabase
+      .from("shift_internal_notes")
+      .select("notes")
+      .eq("shift_id", id)
+      .maybeSingle(),
     supabase
       .from("shift_assignments")
-      .select("id, status, offered_at, responded_at, decline_reason, override_reason, conflicts, employees(id, first_name, last_name)")
+      .select(
+        "id, status, offered_at, responded_at, decline_reason, override_reason, conflicts, employees(id, first_name, last_name)",
+      )
       .eq("shift_id", id)
       .order("created_at"),
-    editable ? supabase.rpc("suggest_workers", { p_shift: id }) : Promise.resolve({ data: [] }),
+    editable
+      ? supabase.rpc("suggest_workers", { p_shift: id })
+      : Promise.resolve({ data: [] }),
+    supabase
+      .from("shift_events")
+      .select("id, event, actor_user_id, employee_id, details, occurred_at")
+      .eq("shift_id", id)
+      .order("occurred_at")
+      .order("id"),
   ]);
+  const timeline = (events ?? []) as ShiftEvent[];
+  const actorIds = [
+    ...new Set(
+      [...timeline.map((e) => e.actor_user_id), s.contact_user_id].filter(
+        Boolean,
+      ) as string[],
+    ),
+  ];
+  const { data: profiles } = actorIds.length
+    ? await supabase
+        .from("user_profiles")
+        .select("id, full_name, phone")
+        .in("id", actorIds)
+    : { data: [] as { id: string; full_name: string; phone: string | null }[] };
+  const people = Object.fromEntries(
+    (profiles ?? []).map((p) => [p.id, p.full_name || "A team member"]),
+  );
+  const contact = (profiles ?? []).find((p) => p.id === s.contact_user_id);
+  const one = <T,>(v: T | T[] | null) => (Array.isArray(v) ? v[0] : v) ?? null;
+  const supportType = one(
+    s.support_types as { name: string } | { name: string }[] | null,
+  );
+  const serviceLocation = one(
+    s.service_locations as { name: string } | { name: string }[] | null,
+  );
 
-  type P = { id: string; first_name: string; last_name: string; preferred_name: string | null };
-  const people = (sp ?? []).map((r: { participants: P | P[] | null }) => (Array.isArray(r.participants) ? r.participants[0] : r.participants)).filter(Boolean) as P[];
+  type P = {
+    id: string;
+    first_name: string;
+    last_name: string;
+    preferred_name: string | null;
+  };
+  const participants = (sp ?? [])
+    .map((r: { participants: P | P[] | null }) =>
+      Array.isArray(r.participants) ? r.participants[0] : r.participants,
+    )
+    .filter(Boolean) as P[];
   type E = { id: string; first_name: string; last_name: string };
-  const allocations: Allocation[] = (assignments ?? []).map((a: Record<string, unknown>) => {
-    const e = (Array.isArray(a.employees) ? a.employees[0] : a.employees) as E;
-    return {
-      id: a.id as string,
-      status: a.status as string,
-      employeeId: e?.id,
-      name: e ? `${e.first_name} ${e.last_name}` : "Unknown",
-      when: (a.responded_at ?? a.offered_at) ? formatDateTime((a.responded_at ?? a.offered_at) as string, timezone) : null,
-      declineReason: (a.decline_reason as string | null) ?? null,
-      overrideReason: (a.override_reason as string | null) ?? null,
-    };
-  });
-  const live = allocations.filter((a) => ["offered", "assigned", "accepted"].includes(a.status));
+  const allocations: Allocation[] = (assignments ?? []).map(
+    (a: Record<string, unknown>) => {
+      const e = (
+        Array.isArray(a.employees) ? a.employees[0] : a.employees
+      ) as E;
+      return {
+        id: a.id as string,
+        status: a.status as string,
+        employeeId: e?.id,
+        name: e ? `${e.first_name} ${e.last_name}` : "Unknown",
+        when:
+          (a.responded_at ?? a.offered_at)
+            ? formatDateTime(
+                (a.responded_at ?? a.offered_at) as string,
+                timezone,
+              )
+            : null,
+        declineReason: (a.decline_reason as string | null) ?? null,
+        overrideReason: (a.override_reason as string | null) ?? null,
+      };
+    },
+  );
+  const live = allocations.filter((a) =>
+    ["offered", "assigned", "accepted"].includes(a.status),
+  );
   const time = formatShiftTime(s.starts_at, s.ends_at, timezone);
-  const address = [s.address_line1, [s.suburb, s.state, s.postcode].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  const address = [
+    s.address_line1,
+    [s.suburb, s.state, s.postcode].filter(Boolean).join(" "),
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <>
@@ -66,8 +169,14 @@ export default async function ShiftPage({ params }: PageProps<"/roster/shifts/[i
             {s.title} <StatusBadge value={s.status} />
           </span>
         }
-        description={label(s.category)}
-        crumbs={[{ label: "Roster", href: `/roster?date=${toLocalParts(s.starts_at, timezone).date}` }, { label: s.title }]}
+        description={supportType?.name ?? label(s.category)}
+        crumbs={[
+          {
+            label: "Roster",
+            href: `/roster?date=${toLocalParts(s.starts_at, timezone).date}`,
+          },
+          { label: s.title },
+        ]}
         actions={
           can(role, "shifts.manage") && (
             <>
@@ -83,7 +192,11 @@ export default async function ShiftPage({ params }: PageProps<"/roster/shifts/[i
                   <Copy /> Duplicate
                 </Link>
               </Button>
-              <ShiftActions shiftId={id} status={s.status} hasWorkers={live.length > 0} />
+              <ShiftActions
+                shiftId={id}
+                status={s.status}
+                hasWorkers={live.length > 0}
+              />
             </>
           )
         }
@@ -101,39 +214,78 @@ export default async function ShiftPage({ params }: PageProps<"/roster/shifts/[i
           <Card>
             <CardContent className="grid gap-4 text-sm">
               <div className="flex gap-3">
-                <CalendarClock className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <CalendarClock
+                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                  aria-hidden
+                />
                 <div>
                   <div className="font-medium">{time.day}</div>
                   <div className="text-muted-foreground">{time.range}</div>
                 </div>
               </div>
               <div className="flex gap-3">
-                <Users className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <Users
+                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                  aria-hidden
+                />
                 <div>
-                  {people.length ? (
-                    people.map((p) => (
-                      <Link key={p.id} href={`/participants/${p.id}`} className="block text-primary hover:underline">
+                  {participants.length ? (
+                    participants.map((p) => (
+                      <Link
+                        key={p.id}
+                        href={`/participants/${p.id}`}
+                        className="block text-primary hover:underline"
+                      >
                         {fullName(p)}
                       </Link>
                     ))
                   ) : (
-                    <span className="text-muted-foreground">No participants</span>
+                    <span className="text-muted-foreground">
+                      No participants
+                    </span>
                   )}
                   <div className="text-muted-foreground">
-                    {s.required_workers} worker{s.required_workers > 1 ? "s" : ""} needed
+                    {s.required_workers} worker
+                    {s.required_workers > 1 ? "s" : ""} needed
                   </div>
                 </div>
               </div>
               <div className="flex gap-3">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <MapPin
+                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                  aria-hidden
+                />
                 <div>
-                  <div>{s.location_name ?? "No location set"}</div>
-                  {address && <div className="text-muted-foreground">{address}</div>}
+                  <div>
+                    {s.location_name ?? "No location set"}
+                    {serviceLocation && (
+                      <span className="text-muted-foreground">
+                        {" "}
+                        · {serviceLocation.name}
+                      </span>
+                    )}
+                  </div>
+                  {address && (
+                    <div className="text-muted-foreground">{address}</div>
+                  )}
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <Phone
+                  className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                  aria-hidden
+                />
+                <div>
+                  Contact:{" "}
+                  {contact?.full_name || (
+                    <span className="text-muted-foreground">not set</span>
+                  )}
                 </div>
               </div>
               {s.recurrence_id && (
                 <div className="flex gap-3 text-muted-foreground">
-                  <Repeat className="mt-0.5 size-4 shrink-0" aria-hidden /> Part of a repeating series
+                  <Repeat className="mt-0.5 size-4 shrink-0" aria-hidden /> Part
+                  of a repeating series
                 </div>
               )}
             </CardContent>
@@ -144,13 +296,17 @@ export default async function ShiftPage({ params }: PageProps<"/roster/shifts/[i
                 {s.description && (
                   <div>
                     <div className="font-medium">Description</div>
-                    <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{s.description}</p>
+                    <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
+                      {s.description}
+                    </p>
                   </div>
                 )}
                 {notes?.notes && (
                   <div>
                     <div className="font-medium">Internal notes</div>
-                    <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{notes.notes}</p>
+                    <p className="mt-1 whitespace-pre-wrap text-muted-foreground">
+                      {notes.notes}
+                    </p>
                   </div>
                 )}
               </CardContent>
@@ -158,25 +314,51 @@ export default async function ShiftPage({ params }: PageProps<"/roster/shifts/[i
           )}
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Workers</CardTitle>
-            <CardDescription>
-              {live.length} of {s.required_workers} allocated. Offers wait for the worker to accept; assignments are confirmed
-              straight away.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AllocationPanel
-              shiftId={id}
-              editable={editable && s.status !== "draft" && can(role, "shifts.allocate")}
-              isDraft={s.status === "draft"}
-              canOverride={can(role, "shifts.override_conflicts")}
-              allocations={allocations}
-              candidates={(candidates ?? []) as Candidate[]}
-            />
-          </CardContent>
-        </Card>
+        <div className="grid content-start gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>Workers</CardTitle>
+              <CardDescription>
+                {live.length} of {s.required_workers} allocated. Offers wait for
+                the worker to accept; assignments are confirmed straight away.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AllocationPanel
+                shiftId={id}
+                editable={
+                  editable &&
+                  s.status !== "draft" &&
+                  can(role, "shifts.allocate")
+                }
+                isDraft={s.status === "draft"}
+                canOverride={can(role, "shifts.override_conflicts")}
+                allocations={allocations}
+                candidates={(candidates ?? []) as Candidate[]}
+              />
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ClipboardList className="size-4 text-primary" aria-hidden />{" "}
+                History
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ShiftTimeline
+                events={timeline}
+                timezone={timezone}
+                people={people}
+                workers={Object.fromEntries(
+                  allocations
+                    .filter((a) => a.employeeId)
+                    .map((a) => [a.employeeId, a.name]),
+                )}
+              />
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </>
   );

@@ -45,7 +45,14 @@ export function ArchiveButton({ participantId, archived, name }: { participantId
   );
 }
 
-type SupportValues = { important_support_info: string; support_requirements: string; risk_information: string };
+type SupportValues = {
+  important_support_info: string;
+  support_requirements: string;
+  risk_information: string;
+  worker_instructions: string;
+  communication_preferences: string;
+  support_preferences: string;
+};
 
 export function SupportInfoForm({ participantId, values, canEdit }: { participantId: string; values: SupportValues; canEdit: boolean }) {
   const [state, action, pending] = useActionState(saveSupportInfo.bind(null, participantId), undefined);
@@ -53,6 +60,9 @@ export function SupportInfoForm({ participantId, values, canEdit }: { participan
     ["important_support_info", "Important information", "What every worker needs to know before a shift."],
     ["support_requirements", "Support requirements", "Daily living, communication, mobility, personal care."],
     ["risk_information", "Risks and management", "Known risks and how they are managed."],
+    ["worker_instructions", "Instructions for workers", "Routines and step-by-step instructions shown on each confirmed shift."],
+    ["communication_preferences", "Communication preferences", "How to communicate well: language, pace, aids, what to avoid."],
+    ["support_preferences", "Support preferences", "How the participant likes support delivered; choices to respect."],
   ];
   if (!canEdit) {
     return (
