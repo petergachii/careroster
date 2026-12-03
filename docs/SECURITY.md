@@ -116,5 +116,6 @@ The isolation tests were mutation-checked: replacing a participant policy with
 - Roles cannot cross organisations: memberships and invitations reference roles through composite foreign keys `(organisation_id, role_id)`.
 - "Preview as role" is computed in the browser from the permissions on screen; it does not impersonate anyone and grants nothing.
 - The escalation and visibility tests were mutation-checked: letting `can_grant_role` always succeed fails 10 tests; opening the shift read rule to every member fails 6.
+- `role_change_events` has no read policy on purpose (Supabase advisor note "RLS enabled, no policy"): history is read through `role_history`, which checks `roles.manage`.
 - Location and participant scopes are not part of 1.1.0; `private.can_manage` is no longer used by any rule and scoping arrives in 1.1.1.
 

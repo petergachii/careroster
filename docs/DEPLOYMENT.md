@@ -65,6 +65,15 @@ production Supabase project**. So:
    check Advisors, then merge the branch to `main`.
 5. Verify the production deployment and the signed-out redirect (`/dashboard` → `/login`).
 
+**1.1.0 note.** Migration 0019 was applied to production in two parts
+(`roles_permissions_part1`, `roles_permissions_part2`). Part 2 performs the same
+policy and function rewrite as the generated section of the file, but from the
+live definitions. Before applying, a test proved the two-part apply produces
+exactly the same rules and functions as the file; afterwards every access rule
+and every new function in production was compared by hash with the tested
+build and matched. The only differences are comments that were already absent
+from five older production functions.
+
 ### Rollback
 - **Application:** Vercel → Deployments → the previous production deployment →
   *Instant Rollback* (or `vercel rollback`). This is safe because migrations are additive.
