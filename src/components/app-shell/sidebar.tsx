@@ -59,6 +59,7 @@ export function Sidebar({ role, organisationName, logoUrl }: { role: Role; organ
             <img src={logoUrl} alt="" className="size-8 shrink-0 rounded bg-white object-contain p-0.5" />
           )}
           <span className="truncate">{organisationName}</span>
+          <span className="ml-auto shrink-0 tabular-nums opacity-70" title="CareRoster version">v{process.env.NEXT_PUBLIC_APP_VERSION}</span>
         </div>
       </aside>
 

@@ -33,19 +33,37 @@ export async function WorkerDashboard({
   }
   const now = new Date();
   const supabase = await createClient();
-  const [shifts, upcoming, past, availability, { data: notes }] =
-    await Promise.all([
-      getMyShifts(me.id, now, new Date(now.getTime() + 7 * 864e5)),
-      getMyShifts(me.id, now, new Date(now.getTime() + 28 * 864e5)),
-      getMyShifts(me.id, new Date(now.getTime() - 14 * 864e5), now, true),
-      loadAvailability(me.id, timezone),
-      supabase
-        .from("notifications")
-        .select("id, title, body, entity_type, entity_id, read_at, created_at")
-        .eq("organisation_id", orgId)
-        .order("created_at", { ascending: false })
-        .limit(5),
-    ]);
+  const [
+    shifts,
+    upcoming,
+    past,
+    availability,
+    { data: notes },
+    { data: openAttendance },
+  ] = await Promise.all([
+    getMyShifts(me.id, now, new Date(now.getTime() + 7 * 864e5)),
+    getMyShifts(me.id, now, new Date(now.getTime() + 28 * 864e5)),
+    getMyShifts(me.id, new Date(now.getTime() - 14 * 864e5), now, true),
+    loadAvailability(me.id, timezone),
+    supabase
+      .from("notifications")
+      .select("id, title, body, entity_type, entity_id, read_at, created_at")
+      .eq("organisation_id", orgId)
+      .order("created_at", { ascending: false })
+      .limit(5),
+    supabase
+      .from("shift_attendance")
+      .select("shift_id, clock_in_at, shifts(title)")
+      .eq("employee_id", me.id)
+      .not("clock_in_at", "is", null)
+      .is("clock_out_at", null)
+      .maybeSingle(),
+  ]);
+  const clockedIn = openAttendance as unknown as {
+    shift_id: string;
+    clock_in_at: string;
+    shifts: { title: string } | null;
+  } | null;
 
   const today = toLocalParts(now, timezone).date;
   const offers = shifts.filter((s) => s.assignmentStatus === "offered");
@@ -100,6 +118,19 @@ export async function WorkerDashboard({
 
   return (
     <div className="grid gap-6">
+      {clockedIn && (
+        <Link
+          href={`/my-shifts/${clockedIn.shift_id}`}
+          className="flex items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4 text-sm hover:bg-primary/10"
+        >
+          <span>
+            <span className="font-semibold">You&apos;re clocked in</span> to{" "}
+            {clockedIn.shifts?.title ?? "a shift"} since{" "}
+            {formatDateTime(clockedIn.clock_in_at, timezone)}
+          </span>
+          <span className="font-medium text-primary">Clock out →</span>
+        </Link>
+      )}
       <div className="grid grid-cols-3 gap-3">
         <Stat
           label="Offers"
@@ -116,11 +147,7 @@ export async function WorkerDashboard({
           icon={CalendarCheck}
           href="/my-shifts"
         />
-        <Stat
-          label="Past 14 days"
-          value={worked.length}
-          icon={History}
-        />
+        <Stat label="Past 14 days" value={worked.length} icon={History} />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="grid content-start gap-6">

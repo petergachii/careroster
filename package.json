@@ -1,6 +1,6 @@
 {
   "name": "careroster",
-  "version": "0.1.0",
+  "version": "1.0.7",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -12,7 +12,8 @@
     "db:test": "vitest run tests/db",
     "e2e": "playwright test e2e/public.spec.ts",
     "e2e:journeys": "playwright test e2e/journeys.spec.ts --project=desktop",
-    "db:perf": "PERF=1 vitest run tests/perf"
+    "db:perf": "PERF=1 vitest run tests/perf",
+    "version:next": "node scripts/next-version.mjs"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.22",

@@ -197,3 +197,53 @@ export async function recentActivity(orgId: string): Promise<Activity[]> {
     fields: a.action === "update" && a.changes && typeof a.changes === "object" ? Object.keys(a.changes as object) : [],
   }));
 }
+
+export type OnShift = { attendanceId: string; shiftId: string; title: string; worker: string; clockInAt: string; endsAt: string };
+
+/** Workers clocked in and not yet clocked out (live attendance). */
+export async function onShiftNow(orgId: string): Promise<OnShift[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("shift_attendance")
+    .select("id, shift_id, clock_in_at, employees(first_name, last_name), shifts(title, ends_at)")
+    .eq("organisation_id", orgId)
+    .not("clock_in_at", "is", null)
+    .is("clock_out_at", null)
+    .order("clock_in_at")
+    .limit(50);
+  type R = { id: string; shift_id: string; clock_in_at: string; employees: { first_name: string; last_name: string } | null; shifts: { title: string; ends_at: string } | null };
+  return ((data ?? []) as unknown as R[]).map((r) => ({
+    attendanceId: r.id,
+    shiftId: r.shift_id,
+    title: r.shifts?.title ?? "Shift",
+    worker: r.employees ? `${r.employees.first_name} ${r.employees.last_name}` : "Worker",
+    clockInAt: r.clock_in_at,
+    endsAt: r.shifts?.ends_at ?? r.clock_in_at,
+  }));
+}
+
+export type OpenException = { id: string; shiftId: string; kind: string; worker: string | null; reason: string; at: string; title: string };
+
+export async function openAttendanceExceptions(orgId: string, limit = 8): Promise<{ rows: OpenException[]; total: number }> {
+  const supabase = await createClient();
+  const { data, count } = await supabase
+    .from("attendance_exceptions")
+    .select("id, shift_id, kind, reason, recorded_at, employees(first_name, last_name), shifts(title)", { count: "exact" })
+    .eq("organisation_id", orgId)
+    .eq("status", "open")
+    .order("recorded_at", { ascending: false })
+    .limit(limit);
+  type R = { id: string; shift_id: string; kind: string; reason: string; recorded_at: string; employees: { first_name: string; last_name: string } | null; shifts: { title: string } | null };
+  return {
+    total: count ?? 0,
+    rows: ((data ?? []) as unknown as R[]).map((r) => ({
+      id: r.id,
+      shiftId: r.shift_id,
+      kind: r.kind,
+      reason: r.reason,
+      at: r.recorded_at,
+      title: r.shifts?.title ?? "Shift",
+      worker: r.employees ? `${r.employees.first_name} ${r.employees.last_name}` : null,
+    })),
+  };
+}

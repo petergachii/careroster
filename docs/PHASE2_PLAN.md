@@ -110,4 +110,5 @@ A feature counts as done only when its tables, policies, database functions, val
 | Stage | Status |
 |---|---|
 | 0 Assessment | ✅ this document |
-| 1 Foundations + mobile worker experience | ✅ migration 0013; support types and locations settings; shift support type/location/contact; participant alerts, goals, instructions and preferences; shift history; worker bottom tab bar, profile page, richer dashboard and shift page; 11 new database tests (88 total). Not yet: outstanding-notes and timesheet counts on the worker dashboard (they arrive with those modules) |
+| 1 Foundations + mobile worker experience (v1.0.6) | ✅ migration 0013; support types and locations settings; shift support type/location/contact; participant alerts, goals, instructions and preferences; shift history; worker bottom tab bar, profile page, richer dashboard and shift page; 11 new database tests (88 total). Not yet: outstanding-notes and timesheet counts on the worker dashboard (they arrive with those modules) |
+| 2 Attendance (v1.0.7) | ✅ migrations 0014–0015; clock in/out with server time and idempotent requests; late/early reasons; completion and incomplete tasks; exceptions with automatic missed clock-in/out detection; coordinator corrections with full history; shift in progress/completed; optional consented location; dashboards. 14 new tests (102 total) |

@@ -112,3 +112,13 @@ export async function updateMember(input: z.input<typeof memberUpdateSchema>): P
   revalidatePath("/settings/users");
   return { ok: true };
 }
+
+/** Turn optional location evidence at clock-in/out on or off for the organisation. */
+export async function setAttendanceLocation(enabled: boolean): Promise<ActionResult> {
+  const session = await requirePermission("organisation.update");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_attendance_location", { p_org: session.active.organisationId, p_enabled: enabled });
+  if (error) return { error: dbErrorMessage(error, "Couldn't change the setting.") };
+  revalidatePath("/settings");
+  return { ok: true, message: enabled ? "Workers can now choose to share their location when clocking in or out." : "Location evidence is off." };
+}

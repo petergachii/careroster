@@ -34,6 +34,7 @@ import {
   type Candidate,
 } from "./allocation-panel";
 import { ShiftActions } from "./shift-actions";
+import { AttendanceCard, type AttendanceRow, type ExceptionRow } from "./attendance-card";
 
 export const metadata: Metadata = { title: "Shift" };
 
@@ -61,6 +62,8 @@ export default async function ShiftPage({
     { data: assignments },
     { data: candidates },
     { data: events },
+    { data: attendanceData },
+    { data: exceptionData },
   ] = await Promise.all([
     supabase
       .from("shift_participants")
@@ -89,11 +92,36 @@ export default async function ShiftPage({
       .eq("shift_id", id)
       .order("occurred_at")
       .order("id"),
+    supabase
+      .from("shift_attendance")
+      .select(
+        "id, assignment_id, clock_in_at, clock_out_at, worked_minutes, clock_in_method, clock_out_method, clock_in_location, clock_out_location, shift_completed, incomplete_tasks, attendance_corrections(id, field, old_value, new_value, reason, corrected_by, corrected_at)",
+      )
+      .eq("shift_id", id),
+    supabase
+      .from("attendance_exceptions")
+      .select("id, kind, assignment_id, employee_id, reason, status, recorded_by, recorded_at, resolution")
+      .eq("shift_id", id)
+      .order("recorded_at"),
   ]);
+  type Corr = { id: number; field: string; old_value: string | null; new_value: string | null; reason: string; corrected_by: string | null; corrected_at: string };
+  type Att = {
+    id: string; assignment_id: string; clock_in_at: string | null; clock_out_at: string | null; worked_minutes: number | null;
+    clock_in_method: string | null; clock_out_method: string | null; clock_in_location: unknown; clock_out_location: unknown;
+    shift_completed: boolean | null; incomplete_tasks: string | null; attendance_corrections: Corr[];
+  };
+  type Exc = { id: string; kind: string; assignment_id: string | null; employee_id: string | null; reason: string; status: string; recorded_by: string | null; recorded_at: string; resolution: string | null };
+  const attendance = (attendanceData ?? []) as Att[];
+  const exceptionsRaw = (exceptionData ?? []) as Exc[];
   const timeline = (events ?? []) as ShiftEvent[];
   const actorIds = [
     ...new Set(
-      [...timeline.map((e) => e.actor_user_id), s.contact_user_id].filter(
+      [
+        ...timeline.map((e) => e.actor_user_id),
+        s.contact_user_id,
+        ...attendance.flatMap((a) => a.attendance_corrections.map((c) => c.corrected_by)),
+        ...exceptionsRaw.map((x) => x.recorded_by),
+      ].filter(
         Boolean,
       ) as string[],
     ),
@@ -154,6 +182,50 @@ export default async function ShiftPage({
     ["offered", "assigned", "accepted"].includes(a.status),
   );
   const time = formatShiftTime(s.starts_at, s.ends_at, timezone);
+  const workerName = Object.fromEntries(allocations.map((a) => [a.id, a.name]));
+  const byEmployee = Object.fromEntries(allocations.filter((a) => a.employeeId).map((a) => [a.employeeId, a.name]));
+  const fmt = (iso: string | null) => (iso ? formatDateTime(iso, timezone) : "—");
+  const local = (iso: string | null) => (iso ? toLocalParts(iso, timezone).floating.slice(0, 16) : "");
+  const attendanceRows: AttendanceRow[] = allocations
+    .filter((a) => ["assigned", "accepted"].includes(a.status) || attendance.some((t) => t.assignment_id === a.id))
+    .map((a) => {
+      const t = attendance.find((x) => x.assignment_id === a.id);
+      return {
+        assignmentId: a.id,
+        worker: a.name,
+        clockIn: t?.clock_in_at ? formatDateTime(t.clock_in_at, timezone) : null,
+        clockOut: t?.clock_out_at ? formatDateTime(t.clock_out_at, timezone) : null,
+        clockInLocal: local(t?.clock_in_at ?? s.starts_at),
+        clockOutLocal: local(t?.clock_out_at ?? (t?.clock_in_at ? null : s.ends_at)),
+        workedMinutes: t?.worked_minutes ?? null,
+        inMethod: t?.clock_in_method ?? null,
+        outMethod: t?.clock_out_method ?? null,
+        hasLocation: Boolean(t?.clock_in_location || t?.clock_out_location),
+        completed: t?.shift_completed ?? null,
+        incompleteTasks: t?.incomplete_tasks ?? null,
+        corrections: (t?.attendance_corrections ?? [])
+          .sort((x, y) => x.id - y.id)
+          .map((c) => ({
+            id: c.id,
+            field: c.field,
+            from: fmt(c.old_value),
+            to: fmt(c.new_value),
+            reason: c.reason,
+            by: (c.corrected_by && people[c.corrected_by]) || "A coordinator",
+            at: formatDateTime(c.corrected_at, timezone),
+          })),
+      };
+    });
+  const exceptionRows: ExceptionRow[] = exceptionsRaw.map((x) => ({
+    id: x.id,
+    kind: x.kind,
+    worker: (x.assignment_id && workerName[x.assignment_id]) || (x.employee_id && byEmployee[x.employee_id]) || null,
+    reason: x.reason,
+    status: x.status,
+    at: formatDateTime(x.recorded_at, timezone),
+    by: x.recorded_by ? (people[x.recorded_by] ?? "A team member") : "Detected automatically",
+    resolution: x.resolution,
+  }));
   const address = [
     s.address_line1,
     [s.suburb, s.state, s.postcode].filter(Boolean).join(" "),
@@ -338,6 +410,22 @@ export default async function ShiftPage({
               />
             </CardContent>
           </Card>
+          {s.status !== "draft" && s.status !== "cancelled" && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Attendance</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <AttendanceCard
+                  shiftId={id}
+                  rows={attendanceRows}
+                  exceptions={exceptionRows}
+                  canEdit={can(role, "shifts.allocate")}
+                  started={new Date(s.starts_at) < new Date()}
+                />
+              </CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">

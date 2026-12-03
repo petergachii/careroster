@@ -13,6 +13,7 @@ import { ParticipantAlerts, type ParticipantAlert } from "@/components/participa
 import { StatusBadge } from "@/components/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RespondButtons } from "../respond-buttons";
+import { AttendancePanel, type MyAttendance } from "./attendance-panel";
 
 export const metadata: Metadata = { title: "Shift" };
 
@@ -62,7 +63,7 @@ export default async function MyShiftPage({ params }: PageProps<"/my-shifts/[id]
       .eq("id", id)
       .maybeSingle(),
     supabase.from("shift_assignments").select("id, status").eq("shift_id", id).eq("employee_id", me.id).maybeSingle(),
-    supabase.from("organisations").select("phone").eq("id", organisationId).single(),
+    supabase.from("organisations").select("phone, attendance_location_enabled").eq("id", organisationId).single(),
   ]);
   if (!s || !mine) notFound();
   const shift = s as unknown as {
@@ -75,9 +76,10 @@ export default async function MyShiftPage({ params }: PageProps<"/my-shifts/[id]
   const supportType = first(shift.support_types);
   const location = first(shift.service_locations);
 
-  const [{ data: sp }, { data: contact }] = await Promise.all([
+  const [{ data: sp }, { data: contact }, { data: attendance }] = await Promise.all([
     supabase.from("shift_participants").select("participants(id, first_name, last_name, preferred_name, phone, preferred_communication)").eq("shift_id", id),
     shift.contact_user_id ? supabase.from("user_profiles").select("full_name, phone").eq("id", shift.contact_user_id).maybeSingle() : Promise.resolve({ data: null }),
+    supabase.from("shift_attendance").select("clock_in_at, clock_out_at, worked_minutes, shift_completed, incomplete_tasks").eq("assignment_id", mine.id).maybeSingle(),
   ]);
   const people = (sp ?? []).map((r: { participants: One<Participant> }) => first(r.participants)).filter(Boolean) as Participant[];
   const ids = people.map((p) => p.id);
@@ -119,6 +121,20 @@ export default async function MyShiftPage({ params }: PageProps<"/my-shifts/[id]
       )}
 
       {confirmed && allAlerts.length > 0 && <ParticipantAlerts alerts={allAlerts} className="mb-6" />}
+
+      {confirmed && !cancelled && shift.status !== "draft" && (
+        <div className="mb-6">
+          <AttendancePanel
+            shiftId={shift.id}
+            assignmentId={mine.id}
+            startsAt={shift.starts_at}
+            endsAt={shift.ends_at}
+            timezone={timezone}
+            attendance={(attendance ?? null) as MyAttendance}
+            locationEnabled={Boolean(org?.attendance_location_enabled)}
+          />
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

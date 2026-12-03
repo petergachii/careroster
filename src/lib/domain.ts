@@ -44,6 +44,12 @@ export type AlertSeverity = (typeof ALERT_SEVERITIES)[number];
 export const GOAL_STATUSES = ["active", "achieved", "discontinued"] as const;
 export type GoalStatus = (typeof GOAL_STATUSES)[number];
 
+/** Attendance exceptions a coordinator can record by hand (missed clock-ins/outs are detected automatically). */
+export const MANAGER_EXCEPTION_KINDS = [
+  "worker_no_show", "late_arrival", "early_departure", "participant_cancellation",
+  "worker_cancellation", "interrupted_shift", "emergency_termination",
+] as const;
+
 export const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
 export const MEMBERSHIP_STATUSES = ["active", "invited", "suspended"] as const;
@@ -88,6 +94,19 @@ export const LABELS: Record<string, string> = {
   critical: "Critical",
   achieved: "Achieved",
   discontinued: "Discontinued",
+  // attendance exceptions
+  late_arrival: "Late arrival",
+  early_departure: "Early departure",
+  missed_clock_in: "Missed clock-in",
+  missed_clock_out: "Missed clock-out",
+  worker_no_show: "Worker no-show",
+  participant_cancellation: "Participant cancellation",
+  worker_cancellation: "Worker cancellation",
+  interrupted_shift: "Interrupted shift",
+  emergency_termination: "Emergency termination",
+  resolved: "Resolved",
+  worker_app: "Worker app",
+  manager_entry: "Entered by coordinator",
   // certifications
   first_aid: "First aid",
   cpr: "CPR",

@@ -83,6 +83,13 @@ The isolation tests were mutation-checked: replacing a participant policy with
 - `private.can_manage(org, location)` is the single management check for Phase 2 policies; it ignores the location until location scoping is designed and reviewed (PHASE2_PLAN.md section 6).
 - Allocation now flags workers missing a credential the support type requires (`missing_credential`); like other conflicts, only an administrator can override it, with a reason.
 
+### Attendance (1.0.7)
+- All attendance writes go through database functions; there are no insert/update/delete privileges on the tables, so history can't be edited from the app or the API.
+- Times come from the database clock, never the device.
+- Location evidence is off by default per organisation; when on, the worker must tick consent for that single clock action; the browser is asked for one position at that moment (no watch, no background tracking); only latitude, longitude and accuracy are kept. The audit log is redacted for attendance rows so locations are not copied there.
+- Corrections require a reason, keep the previous value, record who made them and notify the worker.
+- Workers can only report exception kinds they would know about, and only on their own confirmed shifts.
+
 ## Known risks and follow-ups
 1. **Leaked-password protection, MFA and rate limits** are Supabase project settings. Turn them on before go-live (see DEPLOYMENT.md).
 2. **Certificate document uploads** are not built yet. When they are, they need a *private* bucket (unlike logos) with signed URLs.

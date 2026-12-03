@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { OrganisationSettingsForm } from "./organisation-settings-form";
 import { LogoUploader } from "./logo-uploader";
+import { AttendanceLocationSetting } from "./attendance-setting";
 
 export const metadata: Metadata = { title: "Organisation settings" };
 
@@ -21,7 +22,7 @@ export default async function SettingsPage() {
   const supabase = await createClient();
   const { data: org } = await supabase
     .from("organisations")
-    .select("legal_name, trading_name, abn, business_email, phone, address_line1, address_line2, suburb, state, postcode, timezone, logo_path")
+    .select("legal_name, trading_name, abn, business_email, phone, address_line1, address_line2, suburb, state, postcode, timezone, logo_path, attendance_location_enabled")
     .eq("id", session.active.organisationId)
     .single();
   if (!org) redirect("/dashboard");
@@ -74,6 +75,15 @@ export default async function SettingsPage() {
           </CardHeader>
           <CardContent>
             <LogoUploader organisationId={session.active.organisationId} currentUrl={logoUrl(org.logo_path)} />
+          </CardContent>
+        </Card>
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Attendance</CardTitle>
+            <CardDescription>Workers clock in and out on their phone. Times are taken from the server, not the device.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AttendanceLocationSetting enabled={org.attendance_location_enabled} />
           </CardContent>
         </Card>
       </div>

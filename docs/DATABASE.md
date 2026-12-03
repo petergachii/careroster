@@ -16,6 +16,8 @@ Migrations live in `supabase/migrations/` and are the source of truth:
 | `…0011_rls_performance.sql` | Set-based read policies on shifts, shift_participants, shift_assignments and participants (same rules, evaluated once per query) |
 | `…0012_fk_indexes.sql` | Partial indexes covering the remaining foreign keys (advisor clean-up) |
 | `…0013_phase2_foundations.sql` | Support types (+ required credentials), service locations (+ employee/participant links), shift support type / location / contact person, participant alerts and goals, extra sensitive fields (instructions, communication and support preferences), `shift_events` timeline, `private.can_manage`, `update_my_contact_details`; `save_shift` and `get_shift_conflicts` extended (missing credential check) |
+| `…0014_notification_types_attendance.sql` | Notification types `attendance_exception`, `attendance_corrected` |
+| `…0015_attendance.sql` | `shift_attendance`, `attendance_corrections`, `attendance_exceptions`; `clock_in`, `clock_out`, `correct_attendance`, `record_attendance_exception`, `resolve_attendance_exception`, `refresh_attendance_exceptions`, `set_attendance_location`; missed-attendance detection every 15 minutes via pg_cron |
 | `…0007_invitations_and_storage.sql` | `invitations` table and functions (`create_invitation`, `get_invitation`, `accept_invitation`, `revoke_invitation`, `list_members`); `organisation-logos` storage bucket and policies |
 
 ## Entity relationships
@@ -118,3 +120,12 @@ grants new tables to `anon` by default). Add a test in `tests/db/`.
 | `shift_events` | Append-only shift history | managers; workers allocated to the shift | database functions and triggers only |
 
 `shifts.category` is kept and set from the support type, so older code and exports still work.
+
+### Attendance (0015, version 1.0.7)
+| Table | Purpose | Who can read | Who can write |
+|---|---|---|---|
+| `shift_attendance` | One row per allocation: clock in/out (server time), method, optional location, completed?, worked minutes (generated) | managers; the worker (own rows) | database functions only |
+| `attendance_corrections` | Append-only: field, old value, new value, reason, who, when | managers; the worker (own attendance) | `correct_attendance` only |
+| `attendance_exceptions` | Late, early, missed, no-show, cancellations, interruptions; open → resolved | managers; the worker (own) | database functions only |
+
+Rules enforced in the database: one attendance per allocation (unique), idempotent request ids, clock-in window, no overlapping open attendance for a worker, clock-out after clock-in, ≤ 36 hours, reason required for late/early and for every correction.
