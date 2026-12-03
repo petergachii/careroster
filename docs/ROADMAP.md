@@ -19,7 +19,7 @@ Each stage ends with a working app, passing tests and a stage report.
 - Participants: list (search, filter, status), create/edit/archive, details page, contacts, sensitive info panel, preferred workers
 - Employees: list, create/edit/deactivate, details page, qualifications, certifications and training, screening and WWCC expiry indicators
 - Reusable data table, breadcrumbs, confirmation dialogs, empty states
-- Delivered: 51 automated tests (26 database security, 25 unit); migration 0007 applied to production
+- Delivered: 44 automated tests (26 database security, 18 unit); migration 0007 applied to production
 
 Not in Stage 2 (moved later): sending invitation emails automatically (needs SMTP and a
 server-side email sender; links are copied and sent by the administrator for now), document
