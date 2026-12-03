@@ -247,3 +247,10 @@ export async function openAttendanceExceptions(orgId: string, limit = 8): Promis
     })),
   };
 }
+
+/** Submitted progress notes waiting for a coordinator. */
+export async function notesAwaiting(orgId: string): Promise<number> {
+  const supabase = await createClient();
+  const { count } = await supabase.from("progress_notes").select("id", { count: "exact", head: true }).eq("organisation_id", orgId).eq("status", "submitted");
+  return count ?? 0;
+}

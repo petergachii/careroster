@@ -94,6 +94,12 @@ The isolation tests were mutation-checked: replacing a participant policy with
 - Templates are read by managers and written by administrators only; workers never read templates, only the snapshot on a shift they are confirmed on (offered workers see nothing).
 - Answers are written only through `save_checklist_response`, which checks the worker is confirmed and clocked in, enforces explanations and credential-restricted tasks; the audit log keeps who/when but not observation text.
 
+### Progress notes (1.0.9)
+- Readable only by the author and the organisation's administrators/coordinators — never by other workers or other providers. All writes go through database functions.
+- Submitted and approved content can't be overwritten: a trigger blocks content changes outside `amend_progress_note`, which stores the previous text, the reason and who changed it.
+- Note text and amendments are excluded from the audit log (who/when is kept).
+- **AI note assistant — not connected.** The organisation flag only shows where it will appear. Before connecting any provider: privacy impact assessment, Australian data residency, a data-processing agreement, and use of `src/lib/ai/redact.ts` on every request. The assistant may only suggest wording and flag gaps; it must not add facts, events, medication, diagnoses or behaviours; suggestions sit beside the worker's own text and nothing is applied or submitted without the worker accepting it.
+
 ## Known risks and follow-ups
 1. **Leaked-password protection, MFA and rate limits** are Supabase project settings. Turn them on before go-live (see DEPLOYMENT.md).
 2. **Certificate document uploads** are not built yet. When they are, they need a *private* bucket (unlike logos) with signed URLs.

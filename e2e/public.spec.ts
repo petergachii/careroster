@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const PROTECTED = ["/dashboard", "/roster", "/participants", "/employees", "/my-shifts", "/notifications", "/profile", "/settings/users", "/settings/support-types", "/settings/locations"];
+const PROTECTED = ["/dashboard", "/roster", "/participants", "/employees", "/my-shifts", "/notifications", "/profile", "/notes", "/settings/users", "/settings/checklists", "/settings/notes", "/settings/support-types", "/settings/locations"];
 
 test.describe("signed-out visitors", () => {
   for (const path of PROTECTED) {

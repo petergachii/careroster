@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarCheck, CalendarOff, History, Inbox } from "lucide-react";
+import { CalendarCheck, CalendarOff, FileText, History, Inbox } from "lucide-react";
 import { getMyEmployee, getMyShifts, type MyShift } from "@/lib/auth/employee";
 import { createClient } from "@/lib/supabase/server";
 import { WEEKDAYS } from "@/lib/domain";
@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/empty-state";
 import { ShiftCard } from "@/components/shift-card";
 import { RespondButtons } from "../my-shifts/respond-buttons";
 import { loadAvailability } from "../availability/data";
+import { outstandingNotes } from "@/lib/notes/data";
 import { Panel, Stat } from "./widgets";
 
 export async function WorkerDashboard({
@@ -65,6 +66,7 @@ export async function WorkerDashboard({
     shifts: { title: string } | null;
   } | null;
 
+  const notesDue = (await outstandingNotes(me.id)).filter((o) => o.status !== "draft" && o.status !== "returned").length;
   const today = toLocalParts(now, timezone).date;
   const offers = shifts.filter((s) => s.assignmentStatus === "offered");
   const mine = shifts.filter((s) => s.assignmentStatus !== "offered");
@@ -131,7 +133,7 @@ export async function WorkerDashboard({
           <span className="font-medium text-primary">Clock out →</span>
         </Link>
       )}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat
           label="Offers"
           value={
@@ -148,6 +150,7 @@ export async function WorkerDashboard({
           href="/my-shifts"
         />
         <Stat label="Past 14 days" value={worked.length} icon={History} />
+        <Stat label="Notes to write" value={notesDue} icon={FileText} tone="warning" href="/notes" />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="grid content-start gap-6">

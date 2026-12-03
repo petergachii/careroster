@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ClipboardCheck, ListChecks, MapPin, Users } from "lucide-react";
+import { ClipboardCheck, FileText, ListChecks, MapPin, Users } from "lucide-react";
 import { requireOrgSession } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -47,6 +47,11 @@ export default async function SettingsPage() {
             <Button asChild variant="outline">
               <Link href="/settings/checklists">
                 <ClipboardCheck /> Checklists
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/settings/notes">
+                <FileText /> Progress notes
               </Link>
             </Button>
             <Button asChild variant="outline">

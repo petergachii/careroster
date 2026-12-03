@@ -10,6 +10,17 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.0.9 — Phase 2 Stage 4: structured progress notes (3 Dec 2026)
+- One note per worker, participant and shift, written from the shift page; 14 standard sections (presentation, activities, personal care, meals, community, choices, goals, behaviours, antecedents, strategies, medication observations, staff communication, incidents, follow-up)
+- Administrators choose which sections are shown and which are required — for every note or only for particular support types (Settings → Progress notes)
+- Draft → submit → (return for clarification → resubmit) → approve; approval can be required or optional per organisation
+- Submitted notes are never overwritten: changes are amendments with a reason, the previous text is kept and shown, and the other side is notified
+- Only the author and administrators/coordinators can read a note; note text is not copied into the audit log
+- Writing checks (rule-based, in the browser, not AI) flag missing required sections, vague phrases and judgemental words
+- AI writing assistant: interface and safeguards only. No AI provider is connected, so it shows as unavailable; nothing is sent anywhere. Redaction of names, NDIS numbers, phone numbers, emails and addresses is built and tested for when one is approved
+- Progress notes page (workers: notes to write, drafts, returned; coordinators: review queue); dashboards show notes to write / awaiting review; shift page lists its notes
+- Migrations 0017–0018; 9 new database tests and 7 new unit tests (126 total)
+
 ## 1.0.8 — Phase 2 Stage 3: shift checklists (3 Dec 2026)
 - Administrators create checklists for a support type, a participant, or both (Settings → Checklists)
 - Tasks can require an explanation when not completed, and can be limited to workers holding a credential (e.g. medication)

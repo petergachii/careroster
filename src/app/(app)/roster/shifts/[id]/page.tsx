@@ -145,7 +145,21 @@ export default async function ShiftPage({
       | { name: string; requires_checklist: boolean }[]
       | null,
   );
-  const checklists = await loadShiftChecklists(id, timezone);
+  const [checklists, { data: shiftNotes }] = await Promise.all([
+    loadShiftChecklists(id, timezone),
+    supabase
+      .from("progress_notes")
+      .select("id, status, version, participants(first_name, last_name, preferred_name), employees(first_name, last_name)")
+      .eq("shift_id", id),
+  ]);
+  type NoteRow = {
+    id: string;
+    status: string;
+    version: number;
+    participants: { first_name: string; last_name: string; preferred_name: string | null } | null;
+    employees: { first_name: string; last_name: string } | null;
+  };
+  const notesForShift = (shiftNotes ?? []) as unknown as NoteRow[];
   const serviceLocation = one(
     s.service_locations as { name: string } | { name: string }[] | null,
   );
@@ -443,6 +457,32 @@ export default async function ShiftPage({
                   path={`/roster/shifts/${id}`}
                   required={supportType?.requires_checklist}
                 />
+              </CardContent>
+            </Card>
+          )}
+          {s.status !== "draft" && s.status !== "cancelled" && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Progress notes</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {notesForShift.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No notes started yet.</p>
+                ) : (
+                  <ul className="grid gap-2 text-sm">
+                    {notesForShift.map((n) => (
+                      <li key={n.id} className="flex flex-wrap items-center justify-between gap-2">
+                        <Link href={`/notes/${n.id}`} className="font-medium hover:underline">
+                          {n.participants ? `${n.participants.preferred_name || n.participants.first_name} ${n.participants.last_name}` : "Participant"}
+                          {n.employees && ` · by ${n.employees.first_name} ${n.employees.last_name}`}
+                        </Link>
+                        <StatusBadge tone={n.status === "approved" ? "success" : n.status === "submitted" ? "info" : n.status === "returned" ? "warning" : "neutral"}>
+                          {{ draft: "Draft", submitted: "Awaiting review", returned: "Returned", approved: "Approved" }[n.status] ?? n.status}
+                        </StatusBadge>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </CardContent>
             </Card>
           )}

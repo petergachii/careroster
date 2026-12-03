@@ -1,4 +1,5 @@
 import {
+  FileText,
   Ban,
   CalendarClock,
   CalendarDays,
@@ -13,6 +14,7 @@ import {
   countActive,
   loadShifts,
   localDay,
+  notesAwaiting,
   onShiftNow,
   openAttendanceExceptions,
   recentActivity,
@@ -87,17 +89,18 @@ export async function ManagerDashboard({
     isAdmin ? countActive(orgId) : Promise.resolve(null),
     isAdmin ? recentActivity(orgId) : Promise.resolve([]),
   ]);
-  const [workforce, onShift, exceptions] = await Promise.all([
+  const [workforce, onShift, exceptions, notesWaiting] = await Promise.all([
     workforceToday(orgId, timezone, todays),
     onShiftNow(orgId),
     openAttendanceExceptions(orgId),
+    notesAwaiting(orgId),
   ]);
   const todayUnfilled = todays.filter((s) => s.filled < s.required).length;
 
   return (
     <div className="grid gap-6">
       <div
-        className={`grid gap-4 sm:grid-cols-2 ${isAdmin ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}
+        className={`grid gap-4 sm:grid-cols-2 ${isAdmin ? "lg:grid-cols-6" : "lg:grid-cols-5"}`}
       >
         {totals && (
           <Stat
@@ -129,6 +132,7 @@ export async function ManagerDashboard({
           href="/roster"
         />
         <Stat label="Cancelled (7 days)" value={cancelled.length} icon={Ban} />
+        <Stat label="Notes awaiting review" value={notesWaiting} icon={FileText} tone="warning" href="/notes" />
         {!isAdmin && (
           <Stat
             label="Conflicts to review"
