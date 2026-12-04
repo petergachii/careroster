@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth/session";
+import { safeNextPath } from "@/lib/validation/auth";
 import { SignInForm } from "../auth-forms";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -28,6 +31,8 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
 async function LoginForm({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
   const sp = await searchParams;
   const next = typeof sp.next === "string" ? sp.next : undefined;
+  // Already signed in (checked with the Auth server, so a revoked session shows the form).
+  if (await getSession()) redirect(safeNextPath(next));
   const notice = sp.error === "link_expired" ? "That link has expired or was already used. Please try again." : undefined;
   return <SignInForm next={next} notice={notice} />;
 }

@@ -10,6 +10,12 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.1.2 — Fix: page reloading endlessly between Dashboard and Sign in (4 Dec 2026)
+- Cause: after a session was ended elsewhere (for example signing out on another device, which signs out everywhere), the browser still held a token that looked valid. The proxy treated that as signed in and sent /login to /dashboard; the dashboard asked the Auth server, was told the session no longer exists, and sent the person to /login: about 3,000 requests in under an hour in production
+- The proxy now only sends signed-out visitors to sign in. Skipping the sign-in page for someone already signed in is decided by the sign-in and sign-up pages after checking with the Auth server, so an ended session simply shows the sign-in form
+- Removed the "Date.now() while prerendering" errors logged on every page: the server marks the request-time boundary before the Supabase client reads the clock
+- Reproduced both problems locally against a stand-in Supabase server before fixing; 4 new unit tests pin the proxy rule (167 unit and database tests, 58 browser tests)
+
 ## 1.1.1 — Fix: invited staff were sent to "create your organisation" (4 Dec 2026)
 - Root cause: the app only knew about an invitation through the `next` address in the URL. When that was lost (the Supabase confirmation link fell back to the Site URL, still set to `localhost:3000`; the link was opened on another device; or the person later signed in from the normal sign-in page), a signed-in person with no organisation was sent to organisation set-up
 - The server now looks up open invitations for the signed-in person's verified email. Anyone without an organisation who has an invitation goes to a new "You've been invited" page and joins with one click; organisation set-up is only for people with no invitation (or who choose "set up a new organisation instead")

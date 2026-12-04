@@ -125,3 +125,6 @@ The isolation tests were mutation-checked: replacing a participant policy with
 - Routing never trusts the URL to decide membership: the `next` address only decides which page to show; the database decides who joins what.
 - Mutation-checked: dropping the verified-email or matching-email check fails 3 tests.
 
+### Session checks (1.1.2)
+- The proxy verifies the token signature (`getClaims`) only to send signed-out visitors to /login. It never redirects someone away from a page because they appear signed in: a correctly signed token can outlive a session that was ended elsewhere. Pages decide with `getUser()`, which asks the Auth server. Using the two checks for opposite redirects caused a /login ↔ /dashboard loop.
+

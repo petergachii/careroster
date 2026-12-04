@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth/session";
+import { safeNextPath } from "@/lib/validation/auth";
 import { SignUpForm } from "../auth-forms";
 
 export const metadata: Metadata = { title: "Create account" };
@@ -23,6 +26,7 @@ export default function SignUpPage({ searchParams }: PageProps<"/signup">) {
 
 async function Form({ searchParams }: { searchParams: PageProps<"/signup">["searchParams"] }) {
   const sp = await searchParams;
+  if (await getSession()) redirect(safeNextPath(typeof sp.next === "string" ? sp.next : undefined));
   const next = typeof sp.next === "string" ? sp.next : undefined;
   const email = typeof sp.email === "string" ? sp.email : undefined;
   // Coming from an invitation: the account must use the invited address.

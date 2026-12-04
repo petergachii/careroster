@@ -1,6 +1,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { io } from "next/cache";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, assertSupabaseEnv } from "@/lib/env";
 
 /**
@@ -10,6 +11,10 @@ import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, assertSupabaseEnv } from "@/lib
 export async function createClient() {
   assertSupabaseEnv();
   const cookieStore = await cookies();
+  // The Supabase client reads the clock while loading the session. Mark the
+  // request-time boundary first so prerendering (and route prefetching) never
+  // captures it; at request time this resolves immediately.
+  await io();
   return createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     cookies: {
       getAll: () => cookieStore.getAll(),
