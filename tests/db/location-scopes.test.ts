@@ -1,5 +1,5 @@
 /**
- * 1.1.5 Location scopes: access limited to particular houses/branches.
+ * 1.1.4 Location access: access limited to particular houses/branches.
  * Default is all locations, so existing members are unaffected.
  */
 import { beforeAll, describe, expect, it } from "vitest";

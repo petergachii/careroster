@@ -1,5 +1,5 @@
 -- =============================================================================
--- 1.1.5 — Location scopes
+-- 1.1.4 — Location access
 --
 -- A person's access can be limited to particular service locations (houses,
 -- branches, programs). "All locations" stays the default, so nothing changes
