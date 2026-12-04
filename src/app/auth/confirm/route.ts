@@ -23,6 +23,12 @@ export async function GET(request: NextRequest) {
     ok = !(await supabase.auth.exchangeCodeForSession(code)).error;
   }
 
-  if (!ok) return NextResponse.redirect(new URL("/login?error=link_expired", origin));
+  if (!ok) {
+    // Keep where they were going (e.g. their invitation) for after they sign in.
+    const login = new URL("/login", origin);
+    login.searchParams.set("error", "link_expired");
+    login.searchParams.set("next", next);
+    return NextResponse.redirect(login);
+  }
   return NextResponse.redirect(new URL(next, origin));
 }

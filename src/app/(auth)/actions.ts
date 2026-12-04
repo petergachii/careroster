@@ -60,6 +60,11 @@ export async function signUp(_: FormState, formData: FormData): Promise<FormStat
     return { error: "We couldn't create your account. Please try again.", values };
   }
   if (data.session) redirect(next); // email confirmation disabled in this project
+  if (next.startsWith("/invite/")) {
+    return {
+      message: `We've sent a confirmation link to ${parsed.data.email}. Open it, then sign in with your new password: you'll go straight to your invitation.`,
+    };
+  }
   return { message: `We've sent a confirmation link to ${parsed.data.email}. Open it to finish setting up.` };
 }
 

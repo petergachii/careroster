@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const PROTECTED = ["/dashboard", "/roster", "/participants", "/employees", "/my-shifts", "/notifications", "/profile", "/notes", "/settings/users", "/settings/checklists", "/settings/notes", "/settings/support-types", "/settings/locations", "/settings/roles"];
+const PROTECTED = ["/dashboard", "/roster", "/participants", "/employees", "/my-shifts", "/notifications", "/profile", "/notes", "/settings/users", "/settings/checklists", "/settings/notes", "/settings/support-types", "/settings/locations", "/settings/roles", "/invitations"];
 
 test.describe("signed-out visitors", () => {
   for (const path of PROTECTED) {
@@ -23,6 +23,35 @@ test.describe("signed-out visitors", () => {
     const res = await page.goto("/login/does-not-exist");
     expect(res?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  });
+});
+
+test.describe("invitation journey (signed out)", () => {
+  // A real 64-character token format that does not exist: the server must
+  // refuse it on its own, whatever the browser sends.
+  const fake = "0".repeat(64);
+
+  test("an unknown invitation link shows a clear message, not organisation set-up", async ({ page }) => {
+    await page.goto(`/invite/${fake}`);
+    await expect(page.getByText("This invitation link isn't valid.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /set up your organisation/i })).toHaveCount(0);
+  });
+
+  test("signing up from an invitation keeps the invited email and the way back", async ({ page }) => {
+    await page.goto(`/signup?next=${encodeURIComponent(`/invite/${fake}`)}&email=staff%40example.com`);
+    const email = page.getByLabel("Work email");
+    await expect(email).toHaveValue("staff@example.com");
+    await expect(email).toHaveAttribute("readonly", "");
+    await expect(page.getByText(/join your organisation as soon as your email is confirmed/i)).toBeVisible();
+    await expect(page.locator('input[name="next"]')).toHaveValue(`/invite/${fake}`);
+  });
+
+  test("an email link that lands on the home page is finished at /auth/confirm, keeping the destination", async ({ page }) => {
+    await page.goto(`/?code=not-a-real-code&next=${encodeURIComponent(`/invite/${fake}`)}`);
+    await expect(page).toHaveURL(/\/login\?/);
+    const url = new URL(page.url());
+    expect(url.searchParams.get("error")).toBe("link_expired");
+    expect(url.searchParams.get("next")).toBe(`/invite/${fake}`);
   });
 });
 

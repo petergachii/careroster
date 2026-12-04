@@ -66,7 +66,7 @@ export function SignInForm({ next, notice }: { next?: string; notice?: string })
   );
 }
 
-export function SignUpForm({ next, defaultEmail }: { next?: string; defaultEmail?: string }) {
+export function SignUpForm({ next, defaultEmail, lockEmail = false }: { next?: string; defaultEmail?: string; lockEmail?: boolean }) {
   const [state, action, pending] = useActionState(signUp, {});
   if (state.message) return <Feedback state={state} />;
   return (
@@ -77,7 +77,14 @@ export function SignUpForm({ next, defaultEmail }: { next?: string; defaultEmail
         <Input name="full_name" autoComplete="name" defaultValue={state.values?.full_name} required />
       </FormField>
       <FormField id="email" label="Work email" error={err(state, "email")}>
-        <Input name="email" type="email" autoComplete="email" defaultValue={state.values?.email ?? defaultEmail} required />
+        <Input
+          name="email"
+          type="email"
+          autoComplete="email"
+          defaultValue={lockEmail ? defaultEmail : (state.values?.email ?? defaultEmail)}
+          readOnly={lockEmail}
+          required
+        />
       </FormField>
       <FormField
         id="password"

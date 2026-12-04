@@ -108,7 +108,18 @@ export const getSession = cache(async (): Promise<AppSession | null> => {
   };
 });
 
-/** For pages inside the app: requires sign-in and an organisation. */
+/** Requires sign-in only (no organisation needed). */
+export async function requireSession() {
+  const session = await getSession();
+  if (!session) redirect("/login");
+  return session;
+}
+
+/**
+ * For pages inside the app: requires sign-in and an organisation. Someone
+ * without one goes to /onboarding, which first checks for invitations, so
+ * invited staff are never asked to create their own organisation.
+ */
 export async function requireOrgSession() {
   const session = await getSession();
   if (!session) redirect("/login");

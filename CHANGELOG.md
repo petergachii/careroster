@@ -10,6 +10,14 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.1.1 — Fix: invited staff were sent to "create your organisation" (4 Dec 2026)
+- Root cause: the app only knew about an invitation through the `next` address in the URL. When that was lost (the Supabase confirmation link fell back to the Site URL, still set to `localhost:3000`; the link was opened on another device; or the person later signed in from the normal sign-in page), a signed-in person with no organisation was sent to organisation set-up
+- The server now looks up open invitations for the signed-in person's verified email. Anyone without an organisation who has an invitation goes to a new "You've been invited" page and joins with one click; organisation set-up is only for people with no invitation (or who choose "set up a new organisation instead")
+- People already in one organisation see a notice on their dashboard and can join another without affecting the first
+- Signing up from an invitation locks the invited email and explains the next step; an expired or misdirected email link keeps the destination; a sign-in code that lands on the home page is completed instead of dropped
+- Acceptance runs under a row lock (no double acceptance), needs a verified email that matches the invitation, refuses expired, withdrawn or used invitations and deactivated roles, assigns exactly the invited role, and is recorded in the audit log
+- Migration 0020; 10 new database tests and 4 new browser tests (163 unit and database tests, 58 browser tests)
+
 ## 1.1.0 — Custom roles and permissions (4 Dec 2026)
 - Settings → Users & permissions → Roles: create, describe, duplicate, deactivate and reactivate roles; choose whether a role uses the manager workspace or the worker app
 - Permission matrix grouped by module (rostering, participants, workforce, attendance, checklists, progress notes, organisation) with descriptions, sensitive markers, select all per module, a confirmation listing what will be added and removed, and a change history (who, when, what)

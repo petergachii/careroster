@@ -8,13 +8,6 @@ export const metadata: Metadata = { title: "Create account" };
 export default function SignUpPage({ searchParams }: PageProps<"/signup">) {
   return (
     <div className="grid gap-6">
-      <div className="grid gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Create your account</h1>
-        <p className="text-sm text-muted-foreground">
-          Setting up a new provider? You&apos;ll create your organisation next. Joining a team? Use the invitation link you
-          were sent.
-        </p>
-      </div>
       <Suspense fallback={<div className="h-72" />}>
         <Form searchParams={searchParams} />
       </Suspense>
@@ -30,10 +23,21 @@ export default function SignUpPage({ searchParams }: PageProps<"/signup">) {
 
 async function Form({ searchParams }: { searchParams: PageProps<"/signup">["searchParams"] }) {
   const sp = await searchParams;
+  const next = typeof sp.next === "string" ? sp.next : undefined;
+  const email = typeof sp.email === "string" ? sp.email : undefined;
+  // Coming from an invitation: the account must use the invited address.
+  const fromInvite = Boolean(next?.startsWith("/invite/") && email);
   return (
-    <SignUpForm
-      next={typeof sp.next === "string" ? sp.next : undefined}
-      defaultEmail={typeof sp.email === "string" ? sp.email : undefined}
-    />
+    <>
+      <div className="grid gap-1">
+        <h1 className="text-2xl font-semibold tracking-tight">Create your account</h1>
+        <p className="text-sm text-muted-foreground">
+          {fromInvite
+            ? "Choose a password for your CareRoster account. You'll join your organisation as soon as your email is confirmed."
+            : "Setting up a new provider? You'll create your organisation next. Joining a team? Use the invitation link you were sent."}
+        </p>
+      </div>
+      <SignUpForm next={next} defaultEmail={email} lockEmail={fromInvite} />
+    </>
   );
 }

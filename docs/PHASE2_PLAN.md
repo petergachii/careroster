@@ -39,6 +39,7 @@ All are organisation-owned, use composite FKs to their parents, RLS default-deny
 | 3 Checklists | `checklist_templates`, `checklist_template_items`, `shift_checklists` (snapshot at start), `checklist_responses` | Item statuses: completed, not completed, not applicable, participant declined, unable to complete; explanation required where configured |
 | 4 Progress notes | `note_sections` (configurable per org/support type), `progress_notes`, `progress_note_amendments` | Draft → submitted → (returned → resubmitted) → approved; submitted content immutable (trigger); amendments keep the original |
 | 1.1.0 Custom roles and permissions | ✅ migration 0019; roles, permission matrix, preview, history; all access rules and functions use permissions; escalation guards; 36 new tests (153 total). Next: 1.1.1 location and participant scopes, 1.1.2 invitation email delivery |
+| 1.1.1 Invitation routing fix (P0) | ✅ migration 0020; invited staff go to their invitation, never organisation set-up; 14 new tests |
 | 5 Handovers | `handovers`, `handover_acknowledgements` | Participant-scoped access |
 | 6 Travel | `travel_records`, `travel_rules` (effective-dated, per category) | Addresses never auto-filled from participant records |
 | 7 Timesheets | `timesheets`, `timesheet_entries`, `pay_rules` (effective-dated, not applied to pay yet) | Generated from attendance; unique per employee+period; approval locks entries |

@@ -9,7 +9,10 @@ create schema auth;
 create table auth.users (
   id uuid primary key,
   email text unique,
-  raw_user_meta_data jsonb default '{}'::jsonb
+  raw_user_meta_data jsonb default '{}'::jsonb,
+  -- Supabase sets this when the address is verified. Test users are verified
+  -- unless a test inserts null.
+  email_confirmed_at timestamptz default now()
 );
 
 -- Mirrors Supabase's implementation: the user id comes from the JWT 'sub' claim.

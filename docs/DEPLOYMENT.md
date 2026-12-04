@@ -65,6 +65,13 @@ production Supabase project**. So:
    check Advisors, then merge the branch to `main`.
 5. Verify the production deployment and the signed-out redirect (`/dashboard` → `/login`).
 
+**Supabase URL settings (required for email links).** Authentication → URL
+Configuration: Site URL `https://careroster-black.vercel.app`; Redirect URLs
+`https://careroster-black.vercel.app/**` and `http://localhost:3000/**`. While the
+Site URL is still `http://localhost:3000`, confirmation links send people to
+localhost. Since 1.1.1 they still reach their invitation once they sign in, but
+the link itself looks broken.
+
 **1.1.0 note.** Migration 0019 was applied to production in two parts
 (`roles_permissions_part1`, `roles_permissions_part2`). Part 2 performs the same
 policy and function rewrite as the generated section of the file, but from the

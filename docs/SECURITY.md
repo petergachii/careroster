@@ -119,3 +119,9 @@ The isolation tests were mutation-checked: replacing a participant policy with
 - `role_change_events` has no read policy on purpose (Supabase advisor note "RLS enabled, no policy"): history is read through `role_history`, which checks `roles.manage`.
 - Location and participant scopes are not part of 1.1.0; `private.can_manage` is no longer used by any rule and scoping arrives in 1.1.1.
 
+### Invitation routing (1.1.1)
+- `my_invitations()` lists open invitations only for the caller's own address and only once Supabase has verified it (`email_confirmed_at`). `accept_invitation_by_id` applies the same rule: a verified matching email is the proof of identity, the same proof the emailed link relies on. A wrong id and someone else's invitation give the same "not found" answer.
+- Both accept paths share `private.complete_invitation`, which locks the invitation row, so two simultaneous requests cannot both succeed; it is not callable by users.
+- Routing never trusts the URL to decide membership: the `next` address only decides which page to show; the database decides who joins what.
+- Mutation-checked: dropping the verified-email or matching-email check fails 3 tests.
+
