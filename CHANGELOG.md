@@ -10,6 +10,13 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.1.3 — Invited staff appear in Employees (4 Dec 2026)
+- A login (membership) and an employee record are separate, and only employee records can be rostered. Invitations sent from Settings → Users created the login only, so a support worker who joined that way could sign in but was missing from Employees
+- Anyone who joins with a worker-app role now gets an employee record automatically; an existing record with the same email is linked rather than duplicated
+- Settings → Users shows each member's employee record, with "Add to Employees" for people without one (needs the Manage employees permission)
+- Existing worker-app members without a record were added (backfill)
+- Migration 0022; 7 new database tests (174 unit and database tests)
+
 ## 1.1.2 — Fix: page reloading endlessly between Dashboard and Sign in (4 Dec 2026)
 - Cause: after a session was ended elsewhere (for example signing out on another device, which signs out everywhere), the browser still held a token that looked valid. The proxy treated that as signed in and sent /login to /dashboard; the dashboard asked the Auth server, was told the session no longer exists, and sent the person to /login: about 3,000 requests in under an hour in production
 - The proxy now only sends signed-out visitors to sign in. Skipping the sign-in page for someone already signed in is decided by the sign-in and sign-up pages after checking with the Auth server, so an ended session simply shows the sign-in form

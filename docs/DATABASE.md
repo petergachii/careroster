@@ -24,6 +24,7 @@ Migrations live in `supabase/migrations/` and are the source of truth:
 | `…0019_roles_permissions.sql` | `permissions` catalogue, `roles`, `role_permissions`, `role_change_events`; `organisation_memberships.role_id` and `invitations.role_id` (backfilled to built-in roles); `private.has_permission`, `has_any_permission`, `orgs_with_permission`, `can_grant_role`; `create_role`, `update_role`, `set_role_active`, `set_role_permissions`, `assign_member_role`, `create_role_invitation`, `my_access`, `role_members`, `role_history`; every role-based access rule and function moved to permissions |
 | `…0020_invitation_routing.sql` | `my_invitations` (open invitations for the caller's verified email), `accept_invitation_by_id`, shared `private.complete_invitation` (row-locked); `accept_invitation` now uses it with the same rules and messages |
 | `…0021_role_history_order.sql` | `role_change_events.seq` so role history lists changes made in the same millisecond in the right order |
+| `…0022_member_employee_records.sql` | `private.ensure_employee_for_member` (link by email or create); `complete_invitation` creates the employee record for worker-app roles; `add_member_as_employee`; `list_members` returns `employee_id`; backfill for existing worker-app members |
 | `…0007_invitations_and_storage.sql` | `invitations` table and functions (`create_invitation`, `get_invitation`, `accept_invitation`, `revoke_invitation`, `list_members`); `organisation-logos` storage bucket and policies |
 
 ## Entity relationships

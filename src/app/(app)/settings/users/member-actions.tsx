@@ -5,7 +5,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/input";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { assignMemberRole, revokeInvitation, updateMember } from "../actions";
+import { addMemberAsEmployee, assignMemberRole, revokeInvitation, updateMember } from "../actions";
+import { useRouter } from "next/navigation";
 
 export type RoleOption = { id: string; name: string; grantable: boolean };
 
@@ -74,6 +75,30 @@ export function MemberActions({
         </Button>
       )}
     </div>
+  );
+}
+
+export function AddToEmployeesButton({ membershipId, name }: { membershipId: string; name: string }) {
+  const [pending, start] = useTransition();
+  const router = useRouter();
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      disabled={pending}
+      onClick={() =>
+        start(async () => {
+          const r = await addMemberAsEmployee(membershipId);
+          if (r.error) toast.error(r.error);
+          else {
+            toast.success(`${name} added to Employees`);
+            if (r.data?.id) router.push(`/employees/${r.data.id}`);
+          }
+        })
+      }
+    >
+      Add to Employees
+    </Button>
   );
 }
 

@@ -132,3 +132,15 @@ export async function setAttendanceLocation(enabled: boolean): Promise<ActionRes
   revalidatePath("/settings");
   return { ok: true, message: enabled ? "Workers can now choose to share their location when clocking in or out." : "Location evidence is off." };
 }
+
+/** Put an existing member into Employees (links a record with the same email, or creates one). */
+export async function addMemberAsEmployee(membershipId: string): Promise<ActionResult> {
+  await requirePermission("employees.manage");
+  if (!z.uuid().safeParse(membershipId).success) return { error: "Invalid request." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("add_member_as_employee", { p_membership: membershipId });
+  if (error || !data) return { error: dbErrorMessage(error, "Couldn't add this person to Employees.") };
+  revalidatePath("/settings/users");
+  revalidatePath("/employees");
+  return { ok: true, data: { id: data as string } };
+}

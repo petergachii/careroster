@@ -11,7 +11,8 @@ import { StatusBadge } from "@/components/status-badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { InviteForm } from "./invite-form";
-import { MemberActions, RevokeInvitationButton, type RoleOption } from "./member-actions";
+import Link from "next/link";
+import { AddToEmployeesButton, MemberActions, RevokeInvitationButton, type RoleOption } from "./member-actions";
 import { UsersTabs } from "./tabs";
 
 export const metadata: Metadata = { title: "Users and invitations" };
@@ -24,6 +25,7 @@ type Member = {
   role_id: string;
   role_name: string;
   status: string;
+  employee_id: string | null;
 };
 
 export default async function UsersPage() {
@@ -50,6 +52,7 @@ export default async function UsersPage() {
     return r ? canGrant(session.active, r, catalogue) : false;
   };
   const roleName = new Map(roles.map((r) => [r.id, r.name]));
+  const canEmployees = can(session.active, "employees.manage");
   const options: RoleOption[] = roles.filter((r) => r.active).map((r) => ({ id: r.id, name: r.name, grantable: grantable(r.id) }));
 
   return (
@@ -65,8 +68,8 @@ export default async function UsersPage() {
           <CardHeader>
             <CardTitle>Invite someone</CardTitle>
             <CardDescription>
-              To give a support worker access to their own shifts, invite them from their employee record instead, so their
-              login is linked to it.
+              People who join with a worker-app role (such as Support worker) are added to Employees automatically, so
+              they can be rostered. Anyone else can be added to Employees from the list below.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -109,6 +112,7 @@ export default async function UsersPage() {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Role</TableHead>
+                <TableHead className="hidden md:table-cell">Employee record</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="sr-only">Actions</TableHead>
               </TableRow>
@@ -121,6 +125,17 @@ export default async function UsersPage() {
                     <div className="text-xs text-muted-foreground">{m.email}</div>
                   </TableCell>
                   <TableCell>{m.role_name}</TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {m.employee_id ? (
+                      <Link href={`/employees/${m.employee_id}`} className="text-sm text-primary hover:underline">
+                        View
+                      </Link>
+                    ) : canEmployees && m.status === "active" ? (
+                      <AddToEmployeesButton membershipId={m.membership_id} name={m.full_name || m.email} />
+                    ) : (
+                      <span className="text-sm text-muted-foreground">None</span>
+                    )}
+                  </TableCell>
                   <TableCell>
                     <StatusBadge value={m.status} />
                   </TableCell>
