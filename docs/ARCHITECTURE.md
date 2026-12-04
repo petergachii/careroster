@@ -123,6 +123,11 @@ providers. Isolation rests on four things:
 - `role_permissions` links roles to keys; `role_change_events` records every change.
 - The session loads the active membership's role name and permissions from `public.my_access()`; `can(session.active, key)` decides what to show. The database decides what is allowed.
 
+## 9. Houses (1.1.7)
+- A house is a `service_location`. Teams and staffing requirements hang off it. Shifts stay in the one shift engine (`shifts.service_location_id`), and coverage is calculated from them, so attendance, notifications and reporting keep working.
+- `/houses` and `/houses/[id]` (`src/app/(app)/houses`). Pure helpers are in `src/lib/houses.ts`.
+- 1.1.8 adds the house roster (recurring patterns with preview and publish) on top of the existing `save_shift` and recurrence model.
+
 ## 8. Employee documents (1.1.5)
 - **Upload path.** Browser → Supabase Storage directly (keeps 10 MB files off the 4.5 MB function body limit). Then `recordDocument` runs on the server:
   1. Creates a draft through the RPC, which checks the stored file.

@@ -8,6 +8,8 @@ import { canGrant } from "@/lib/auth/role-utils";
 import { loadPermissionCatalogue, loadRoles } from "@/lib/roles";
 import { createClient } from "@/lib/supabase/server";
 import { label } from "@/lib/domain";
+import { roleLabel, typeLabel } from "@/lib/houses";
+import { todayIn } from "@/lib/documents";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { CheckBadge } from "@/components/check-badge";
 import { PageHeader } from "@/components/page-header";
@@ -49,6 +51,11 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[id
   ]);
   if (!e) notFound();
   const availability = await loadAvailability(id, timezone);
+  const { data: houses } = await supabase
+    .from("house_assignments")
+    .select("id, location_id, assignment_type, team_role, starts_on, ends_on, service_locations(name)")
+    .eq("employee_id", id)
+    .order("starts_on", { ascending: false });
 
   const name = `${e.first_name} ${e.last_name}`;
   const address = [e.address_line1, [e.suburb, e.state, e.postcode].filter(Boolean).join(" ")].filter(Boolean).join(", ");
@@ -208,6 +215,40 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[id
           </CardHeader>
           <CardContent>
             <CertificationsPanel employeeId={id} records={certs ?? []} canEdit={canManage} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Houses</CardTitle>
+            <CardDescription>House teams this employee is or was on. Managed from each house&apos;s page.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {houses && houses.length ? (
+              <ul className="grid gap-2 text-sm">
+                {houses.map((h) => {
+                  const loc = h.service_locations as unknown as { name: string } | null;
+                  const ended = h.ends_on !== null && h.ends_on < todayIn(timezone);
+                  return (
+                    <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 last:border-0">
+                      <span>
+                        <Link href={`/houses/${h.location_id}`} className="font-medium text-primary hover:underline">
+                          {loc?.name ?? "House"}
+                        </Link>{" "}
+                        <span className="text-muted-foreground">
+                          · {typeLabel(h.assignment_type)}
+                          {h.team_role !== "member" && ` · ${roleLabel(h.team_role)}`} · {formatDate(h.starts_on)}
+                          {h.ends_on && ` to ${formatDate(h.ends_on)}`}
+                        </span>
+                      </span>
+                      {ended && <StatusBadge tone="neutral">Ended</StatusBadge>}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted-foreground">Not on any house team.</p>
+            )}
           </CardContent>
         </Card>
 

@@ -196,8 +196,10 @@ describe("built-in roles", () => {
     ];
     // New in 1.1.5: employee documents (restricted documents and categories stay with administrators).
     const documentModules = ["documents.view", "documents.upload", "documents.review"];
+    // New in 1.1.7: house teams and staffing.
+    const houseModules = ["houses.manage"];
     expect(await perms(roles.coordinator)).toEqual(
-      [...managerCommon, ...managerModules, ...documentModules].sort(),
+      [...managerCommon, ...managerModules, ...documentModules, ...houseModules].sort(),
     );
     expect(await perms(roles.support_worker)).toEqual([
       "availability.manage_own",

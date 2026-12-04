@@ -41,6 +41,7 @@ export const PERMISSIONS = [
   "shifts.allocate",
   "shifts.override_conflicts",
   "shifts.respond",
+  "houses.manage",
   "participants.view",
   "participants.manage",
   "participants.view_sensitive",

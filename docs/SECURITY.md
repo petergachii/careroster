@@ -125,6 +125,12 @@ The isolation tests were mutation-checked: replacing a participant policy with
 - Routing never trusts the URL to decide membership: the `next` address only decides which page to show; the database decides who joins what.
 - Mutation-checked: dropping the verified-email or matching-email check fails 3 tests.
 
+### House teams and staffing (1.1.7)
+- `house_assignments` and `house_staffing_requirements` are read-only to clients; RPCs `save_house_assignment`, `end_house_assignment`, `save_staffing_requirement`, `delete_staffing_requirement` check `houses.manage` at that location (`has_permission_at`).
+- Read access: anyone holding `shifts.view_all`, `employees.view` or `houses.manage` for the location (`private.viewable_house_ids()`); employees also see their own assignments.
+- `house_coverage` is SECURITY DEFINER and refuses callers who cannot view the house; it returns counts only.
+- Assignments are never deleted through the app (ending keeps history); requirements can be removed.
+
 ### Document expiry (1.1.6)
 - `document_compliance(org)` is SECURITY DEFINER but returns only:
   - employees the caller holds `documents.view` for (organisation-wide or through their locations)

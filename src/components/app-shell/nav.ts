@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Bell, CalendarCheck, CalendarDays, CircleUser, Clock, FileBadge, FileText, LayoutDashboard, Settings, UserCog, UserRound, Users } from "lucide-react";
+import { Bell, CalendarCheck, CalendarDays, CircleUser, Clock, FileBadge, FileText, House, LayoutDashboard, Settings, UserCog, UserRound, Users } from "lucide-react";
 import type { Permission } from "@/lib/auth/permissions";
 
 export type NavItem = {
@@ -22,6 +22,7 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/roster", label: "Roster", icon: CalendarDays, permission: ["shifts.view_all"], stage: 3 },
   { href: "/my-shifts", label: "My shifts", icon: CalendarCheck, permission: ["shifts.respond"], stage: 4 },
   { href: "/notes", label: "Progress notes", icon: FileText, permission: null, stage: 5 },
+  { href: "/houses", label: "Houses", icon: House, permission: ["shifts.view_all", "employees.view", "houses.manage"], stage: 5 },
   { href: "/participants", label: "Participants", icon: UserRound, permission: ["participants.view"], stage: 2 },
   { href: "/employees", label: "Employees", icon: Users, permission: ["employees.view"], stage: 2 },
   { href: "/documents", label: "Document expiry", icon: FileBadge, permission: ["documents.view"], stage: 5 },

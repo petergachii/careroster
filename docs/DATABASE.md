@@ -128,6 +128,13 @@ grants new tables to `anon` by default). Add a test in `tests/db/`.
 
 `shifts.category` is kept and set from the support type, so older code and exports still work.
 
+### House teams and staffing (0028, version 1.1.7)
+| Table / function | Purpose |
+|---|---|
+| `house_assignments` | Employee ↔ location team membership: `assignment_type` (permanent, regular, relief, temporary), `team_role` (member, team_leader, house_manager), `starts_on`, `ends_on`, `end_reason`. No overlapping ranges per employee and house. Creating one also adds an `employee_locations` row |
+| `house_staffing_requirements` | Per-house windows: `days` (0 = Sunday), `start_time`/`end_time` (end ≤ start = overnight), `workers_required`, optional effective dates |
+| `house_coverage(location, from, days ≤ 42)` | Per window and day: required, confirmed (minimum concurrent assigned/accepted workers), offered, relief, open_shifts |
+
 ### Document expiry (0026–0027, version 1.1.6)
 | Object | Purpose |
 |---|---|

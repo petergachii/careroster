@@ -10,6 +10,26 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.1.7 — House teams and staffing (4 Dec 2026)
+- **Houses** (new menu item) lists every location, houses first. Each house page shows:
+  - Team
+  - Staffing requirements
+  - Today's shifts with who is on them and whether they've clocked in
+  - Coverage for the next 14 days
+  - Unfilled shifts
+- **House teams**: add employees as permanent, regular, relief or temporary, as a team member, team leader or house manager, with start and end dates.
+  - An employee can be on any number of house teams.
+  - Ending an assignment keeps it as history, and the employee's page lists their houses past and present.
+  - Overlapping assignments to the same house are refused, and temporary assignments need an end date.
+  - Adding someone to a team also places them at that location, so location-based access and rostering include them.
+- **Staffing requirements** per house: name, days, times (overnight supported), workers needed, and optional start and end dates. Nothing is assumed. Each provider sets their own, and there are no built-in ratios.
+- **Coverage** compares each requirement window with real shifts and allocations, using the house's local time, so daylight saving is handled.
+  - Confirmed is the fewest workers on duty at any moment of the window, so a half-covered window shows as short.
+  - Offers waiting, relief cover and unfilled shifts are shown alongside.
+  - Nothing here creates shifts. House rosters come next, in the same shift engine.
+- New permission **Manage house teams and staffing**, limited by location. Administrators and rostering coordinators have it. Viewing a house needs roster, employee or house access for that location.
+- Migration 0028; 9 new database tests and 3 new unit tests
+
 ## 1.1.6 — Document expiry, reminders and rostering checks (4 Dec 2026)
 - **Document expiry** page (new menu item for anyone who can view documents). It shows counts of valid, expiring, expired, awaiting-review and missing documents, worked out from the data each time.
   - Filter by status, expiry period (expired, or within 30/60/90 days), document type, location or house, and employee.
