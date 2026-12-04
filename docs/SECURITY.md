@@ -117,13 +117,20 @@ The isolation tests were mutation-checked: replacing a participant policy with
 - "Preview as role" is computed in the browser from the permissions on screen; it does not impersonate anyone and grants nothing.
 - The escalation and visibility tests were mutation-checked: letting `can_grant_role` always succeed fails 10 tests; opening the shift read rule to every member fails 6.
 - `role_change_events` has no read policy on purpose (Supabase advisor note "RLS enabled, no policy"): history is read through `role_history`, which checks `roles.manage`.
-- Location and participant scopes are not part of 1.1.0; `private.can_manage` is no longer used by any rule and scoping arrives in 1.1.1.
+- Location scopes are not part of 1.1.0; `private.can_manage` is no longer used by any rule. Location access arrived in 1.1.4.
 
 ### Invitation routing (1.1.1)
 - `my_invitations()` lists open invitations only for the caller's own address and only once Supabase has verified it (`email_confirmed_at`). `accept_invitation_by_id` applies the same rule: a verified matching email is the proof of identity, the same proof the emailed link relies on. A wrong id and someone else's invitation give the same "not found" answer.
 - Both accept paths share `private.complete_invitation`, which locks the invitation row, so two simultaneous requests cannot both succeed; it is not callable by users.
 - Routing never trusts the URL to decide membership: the `next` address only decides which page to show; the database decides who joins what.
 - Mutation-checked: dropping the verified-email or matching-email check fails 3 tests.
+
+### Location access (1.1.4)
+- `organisation_memberships.scope_all` (default true) and `membership_locations` hold someone's locations. 15 permissions are *location-scoped* (shift viewing, rostering, allocation, conflict overrides, participants, sensitive participant details, employees, availability, leave approval, attendance, checklist results, progress notes and their review). Every other permission stays organisation-wide.
+- Read rules: organisation-wide holders match through `private.orgs_with_permission_unscoped(key)`; location-limited holders match only rows whose id is in `private.scoped_<kind>_ids(key)`, which joins through the record's location (a shift's service location; a participant's or employee's `*_locations` rows; notes, attendance and checklists through their shift). Records with no location are visible only to organisation-wide holders.
+- Database functions check `private.has_permission_at(org, key, location)`. `save_shift` refuses a location outside the caller's scope for both the old and new location, so a shift cannot be moved out of (or into) someone else's houses.
+- Escalation: `set_member_scope` and `set_invitation_scope` check `private.can_grant_scope`: a location-limited manager can only give out their own locations and cannot change anyone whose access is wider than theirs. A trigger on memberships enforces the same rule for role changes, suspensions and removals. Invitations created by a location-limited manager are limited to their locations by default (trigger), and accepting applies the invitation's locations.
+- Nobody can change their own location access.
 
 ### Session checks (1.1.2)
 - The proxy verifies the token signature (`getClaims`) only to send signed-out visitors to /login. It never redirects someone away from a page because they appear signed in: a correctly signed token can outlive a session that was ended elsewhere. Pages decide with `getUser()`, which asks the Auth server. Using the two checks for opposite redirects caused a /login ↔ /dashboard loop.

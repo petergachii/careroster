@@ -23,6 +23,8 @@ export type Membership = {
   permissions: Permission[];
   /** Holds the built-in Administrator role (can grant any role). */
   isAdministrator: boolean;
+  /** Locations this person is limited to; null = all locations. */
+  locationIds: string[] | null;
 };
 
 export type AppSession = {
@@ -66,6 +68,7 @@ export const getSession = cache(async (): Promise<AppSession | null> => {
         role_name: string;
         base_role: string;
         system_key: string | null;
+        location_ids: string[] | null;
         permissions: string[];
       }[]
     ).map((a) => [a.organisation_id, a]),
@@ -88,6 +91,7 @@ export const getSession = cache(async (): Promise<AppSession | null> => {
         roleName: a.role_name,
         permissions: toPermissions(a.permissions),
         isAdministrator: a.system_key === "administrator",
+        locationIds: a.location_ids ?? null,
       },
     ];
   });

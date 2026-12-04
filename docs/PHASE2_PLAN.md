@@ -67,7 +67,10 @@ Not created: `shift_offers` (exists as `shift_assignments`), `workflow_rules` (d
 | Duplicate/concurrent submissions | Unique constraints (one attendance per assignment; one timesheet per employee+period; one entry per attendance), `for update` row locks in RPCs, client idempotency keys. |
 | Previews share the production database | Additive, backward-compatible migrations only; applied just before merge; recommend a staging project. |
 
-## 6. Service-location permission design (for review before Stage 9)
+## 6. Service-location permission design (built in 1.1.4)
+
+> Built differently from the first sketch below: scope lives in `scope_all` + `membership_locations` rather than a `uuid[]` column, applies per permission (15 location-scoped keys) rather than per role, and is described in SECURITY.md → Location access.
+
 
 - `service_locations` belong to an organisation. Employees and participants can belong to several locations.
 - `organisation_memberships.location_scope uuid[]`: `null` = organisation-wide (default; all existing users), otherwise the coordinator's locations. Administrators are always organisation-wide.
@@ -116,3 +119,4 @@ A feature counts as done only when its tables, policies, database functions, val
 | 2 Attendance (v1.0.7) | ✅ migrations 0014–0015; clock in/out with server time and idempotent requests; late/early reasons; completion and incomplete tasks; exceptions with automatic missed clock-in/out detection; coordinator corrections with full history; shift in progress/completed; optional consented location; dashboards. 14 new tests (102 total) |
 | 3 Checklists (v1.0.8) | ✅ migration 0016; templates by support type/participant; snapshot per shift; five answer states with explanations; credential-restricted tasks; worker and coordinator screens; 8 new tests |
 | 4 Progress notes (v1.0.9) | ✅ migrations 0017–0018; configurable sections; draft/submit/return/approve; amendments keep originals; author/manager-only access; rule-based writing checks; AI assistant interface + redaction (not connected); review queue and dashboards; 16 new tests |
+| 5 Roles, invitations, location access (v1.1.0–1.1.4) | ✅ migrations 0019–0023; custom roles and 24 permissions; invitation routing by verified email; member employee records; location access for 15 permissions; see CHANGELOG |

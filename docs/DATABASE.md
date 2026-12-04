@@ -128,6 +128,13 @@ grants new tables to `anon` by default). Add a test in `tests/db/`.
 
 `shifts.category` is kept and set from the support type, so older code and exports still work.
 
+### Location access (0023, version 1.1.4)
+| Table / column | Purpose | Who can read | Who can write |
+|---|---|---|---|
+| `organisation_memberships.scope_all` | true = all locations (default) | as memberships | `set_member_scope` |
+| `membership_locations` | A location-limited member's locations | members with `users.manage`; the member | `set_member_scope` only |
+| `invitations.scope_all`, `scope_location_ids` | Locations applied on acceptance | as invitations | `set_invitation_scope`; defaulted by trigger |
+
 ### Attendance (0015, version 1.0.7)
 | Table | Purpose | Who can read | Who can write |
 |---|---|---|---|

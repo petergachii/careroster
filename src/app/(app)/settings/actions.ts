@@ -49,6 +49,7 @@ export async function setOrganisationLogo(path: string | null): Promise<ActionRe
 const inviteSchema = z.object({
   email: z.email("Enter a valid email address").trim().toLowerCase(),
   role_id: z.uuid("Choose a role"),
+  scope_all: z.enum(["true", "false"]).optional(),
   employee_id: z.uuid().optional().or(z.literal("")),
 });
 
@@ -56,6 +57,9 @@ export async function inviteUser(_: ActionResult | undefined, formData: FormData
   const session = await requirePermission("users.manage");
   const parsed = inviteSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
+  const limited = parsed.data.scope_all === "false";
+  const locations = formData.getAll("location_ids").map(String).filter((v) => z.uuid().safeParse(v).success);
+  if (limited && locations.length === 0) return { fieldErrors: { location_ids: ["Choose at least one location, or All locations"] } };
 
   const supabase = await createClient();
   const { data: token, error } = await supabase.rpc("create_role_invitation", {
@@ -65,6 +69,26 @@ export async function inviteUser(_: ActionResult | undefined, formData: FormData
     p_employee: parsed.data.employee_id || undefined,
   });
   if (error || !token) return { error: dbErrorMessage(error, "Couldn't create the invitation.") };
+
+  // Location access chosen on the form (location-limited inviters' invitations
+  // are limited to their locations by the database regardless).
+  if (limited) {
+    const { data: inv } = await supabase
+      .from("invitations")
+      .select("id")
+      .eq("organisation_id", session.active.organisationId)
+      .eq("email", parsed.data.email)
+      .is("accepted_at", null)
+      .is("revoked_at", null)
+      .maybeSingle();
+    const { error: scopeError } = inv
+      ? await supabase.rpc("set_invitation_scope", { p_invitation: inv.id, p_all: false, p_locations: locations })
+      : { error: { message: "Invitation not found" } };
+    if (scopeError) {
+      if (inv) await supabase.rpc("revoke_invitation", { p_invitation: inv.id });
+      return { error: dbErrorMessage(scopeError, "Couldn't limit the invitation to those locations.") };
+    }
+  }
 
   revalidatePath("/settings/users");
   if (parsed.data.employee_id) revalidatePath(`/employees/${parsed.data.employee_id}`);
@@ -143,4 +167,16 @@ export async function addMemberAsEmployee(membershipId: string): Promise<ActionR
   revalidatePath("/settings/users");
   revalidatePath("/employees");
   return { ok: true, data: { id: data as string } };
+}
+
+/** Limit a member to particular locations, or give them all locations. */
+export async function setMemberScope(membershipId: string, all: boolean, locationIds: string[]): Promise<ActionResult> {
+  await requirePermission("users.manage");
+  const ids = z.array(z.uuid()).max(500).safeParse(locationIds);
+  if (!z.uuid().safeParse(membershipId).success || !ids.success) return { error: "Invalid request." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_member_scope", { p_membership: membershipId, p_all: all, p_locations: ids.data });
+  if (error) return { error: dbErrorMessage(error, "Couldn't save the location access.") };
+  revalidatePath("/settings/users");
+  return { ok: true };
 }

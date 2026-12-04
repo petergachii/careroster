@@ -16,6 +16,7 @@ const EMPLOYEES = 150;
 const SHIFTS = 5000; // per organisation, spread over ~6 months either side of now
 const LIMIT_MS = 400;
 
+let houseManager: string;
 let db: Db;
 let coord: string, worker: string, org: string;
 const results: { query: string; role: string; ms: number; rows: number }[] = [];
@@ -80,6 +81,17 @@ beforeAll(async () => {
     "update public.employees set user_id = $2 where id = (select id from public.employees where organisation_id = $1 order by id limit 1)",
     [org, worker],
   );
+  // A location-limited house manager: one house holding a tenth of org 0's shifts.
+  houseManager = await createUser(db, "house@perf.test");
+  await db.exec("set session_replication_role = origin;");
+  const house = (await db.query<{ id: string }>(
+    "insert into public.service_locations (organisation_id, name, kind) values ($1,'Perf House','sil_home') returning id", [org])).rows[0].id;
+  await db.exec("set session_replication_role = replica;");
+  await db.query("update public.shifts set service_location_id = $2 where organisation_id = $1 and abs(hashtext(id::text)) % 10 = 0", [org, house]);
+  const m = (await db.query<{ id: string }>(
+    "insert into public.organisation_memberships (organisation_id, user_id, role, role_id, scope_all) select $1, $2, 'coordinator', r.id, false from public.roles r where r.organisation_id = $1 and r.system_key = 'coordinator' returning id",
+    [org, houseManager])).rows[0].id;
+  await db.query("insert into public.membership_locations (organisation_id, membership_id, location_id) values ($1,$2,$3)", [org, m, house]);
   await db.exec("set session_replication_role = origin; analyze;");
 }, 600_000);
 
@@ -119,6 +131,16 @@ describe.skipIf(!process.env.PERF)("RLS performance at scale", () => {
   it("worker: participants list (row-level check per participant)", async () => {
     const { ms } = await measure("worker", worker, "participants visible",
       "select id, first_name from public.participants where organisation_id = $1", [org]);
+    expect(ms).toBeLessThan(LIMIT_MS);
+  });
+
+  it("location-limited manager: one week of roster for their house", async () => {
+    const { ms } = await measure("house manager", houseManager, "roster week (1 house)",
+      `select s.id, s.title, s.starts_at, sa.employee_id, sp.participant_id
+       from public.shifts s
+       left join public.shift_assignments sa on sa.shift_id = s.id
+       left join public.shift_participants sp on sp.shift_id = s.id
+       where s.organisation_id = $1 and s.starts_at >= now() and s.starts_at < now() + interval '7 days'`, [org]);
     expect(ms).toBeLessThan(LIMIT_MS);
   });
 

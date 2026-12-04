@@ -19,7 +19,7 @@ export default async function EditShiftPage({ params }: PageProps<"/roster/shift
     shiftFormValues(id, organisationId, timezone),
     participantOptions(organisationId),
     employeeNames(organisationId),
-    shiftFormOptions(organisationId),
+    shiftFormOptions(organisationId, session.active.locationIds),
   ]);
   if (!loaded) notFound();
   if (["cancelled", "completed"].includes(loaded.shift.status)) redirect(`/roster/shifts/${id}`);

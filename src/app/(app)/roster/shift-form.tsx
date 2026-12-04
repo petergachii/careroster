@@ -31,6 +31,8 @@ export type ShiftFormOptions = {
   supportTypes: { id: string; name: string; active: boolean; defaultWorkers: number }[];
   locations: { id: string; name: string; active: boolean; address_line1: string | null; suburb: string | null; state: string | null; postcode: string | null }[];
   contacts: { id: string; name: string }[];
+  /** True for location-limited staff: every shift needs one of their locations. */
+  locationRequired?: boolean;
 };
 
 export function ShiftForm({
@@ -274,9 +276,18 @@ export function ShiftForm({
       <fieldset className="grid gap-5">
         <legend className="mb-1 text-sm font-semibold">Location</legend>
         <div className="grid gap-5 sm:grid-cols-2">
-          <FormField id="service_location_id" label="Service location" hint="Branch, SIL home or program this shift belongs to (optional)." error={e("service_location_id")}>
+          <FormField
+            id="service_location_id"
+            label="Service location"
+            hint={
+              options.locationRequired
+                ? "Your access is limited to these locations, so choose one."
+                : "Branch, SIL home or program this shift belongs to (optional)."
+            }
+            error={e("service_location_id")}
+          >
             <NativeSelect {...register("service_location_id")}>
-              <option value="">None</option>
+              {!options.locationRequired && <option value="">None</option>}
               {locations.map((l) => (
                 <option key={l.id} value={l.id}>
                   {l.name}

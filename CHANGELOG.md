@@ -10,6 +10,15 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.1.4 — Location access: limit staff to their houses (4 Dec 2026)
+- Settings → Users has a Locations column. A manager can be given access to all locations (the default, so nothing changes for existing staff) or only to chosen houses, branches or programs
+- Invitations can be limited to locations too. Someone who is already location-limited can only invite people, or change people's access, within their own locations
+- A location-limited person sees and manages only the shifts, participants, employees, availability, leave, attendance, checklist results and progress notes connected to their locations. Organisation settings, users and roles are unchanged by location access
+- Their shift form only offers their locations and a location is required. Creating new participants stays with organisation-wide staff, because a new participant has no location yet
+- Enforced by the database, not the menus: 70 access rules and 18 database functions now take location into account for 15 permissions. Changing a URL or record id does not reveal another location's records
+- Organisation isolation is unchanged: every rule still starts from the organisation
+- Migration 0023; 10 new database tests and 10 new unit tests; a performance check for a location-limited manager (one week's roster: 23 ms)
+
 ## 1.1.3 — Invited staff appear in Employees (4 Dec 2026)
 - A login (membership) and an employee record are separate, and only employee records can be rostered. Invitations sent from Settings → Users created the login only, so a support worker who joined that way could sign in but was missing from Employees
 - Anyone who joins with a worker-app role now gets an employee record automatically; an existing record with the same email is linked rather than duplicated

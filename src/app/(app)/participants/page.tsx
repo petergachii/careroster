@@ -51,6 +51,8 @@ export default async function ParticipantsPage({ searchParams }: PageProps<"/par
   const { data: rows, error } = await query;
   if (error) throw new Error("Couldn't load participants.");
   const canManage = can(session.active, "participants.manage");
+  // New participants have no location yet, so only organisation-wide staff create them.
+  const canCreate = canManage && session.active.locationIds === null;
 
   return (
     <>
@@ -58,7 +60,7 @@ export default async function ParticipantsPage({ searchParams }: PageProps<"/par
         title="Participants"
         crumbs={[{ label: "Participants" }]}
         actions={
-          canManage && (
+          canCreate && (
             <Button asChild>
               <Link href="/participants/new">
                 <Plus /> Add participant
@@ -74,7 +76,7 @@ export default async function ParticipantsPage({ searchParams }: PageProps<"/par
           title={q || status ? "No participants match" : "No participants yet"}
           description={q || status ? "Try a different search or filter." : "Add the people your organisation supports."}
           action={
-            canManage && !q && !status ? (
+            canCreate && !q && !status ? (
               <Button asChild>
                 <Link href="/participants/new">
                   <Plus /> Add participant

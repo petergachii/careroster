@@ -25,7 +25,7 @@ export async function participantOptions(orgId: string): Promise<ParticipantOpti
 }
 
 /** Support types, service locations and possible contact people for the shift form. */
-export async function shiftFormOptions(orgId: string): Promise<ShiftFormOptions> {
+export async function shiftFormOptions(orgId: string, limitToLocations: string[] | null = null): Promise<ShiftFormOptions> {
   const supabase = await createClient();
   const [{ data: types }, { data: locations }, { data: members }] = await Promise.all([
     supabase.from("support_types").select("id, name, active, default_required_workers").eq("organisation_id", orgId).order("sort_order").order("name"),
@@ -35,7 +35,9 @@ export async function shiftFormOptions(orgId: string): Promise<ShiftFormOptions>
   type Member = { user_id: string; full_name: string | null; email: string; role: string; status: string };
   return {
     supportTypes: (types ?? []).map((t) => ({ id: t.id, name: t.name, active: t.active, defaultWorkers: t.default_required_workers })),
-    locations: (locations ?? []).map((l) => ({ ...l })),
+    // Location-limited staff can only roster at their own locations (the database enforces this too).
+    locations: (locations ?? []).filter((l) => !limitToLocations || limitToLocations.includes(l.id)).map((l) => ({ ...l })),
+    locationRequired: Boolean(limitToLocations),
     contacts: ((members ?? []) as Member[])
       .filter((m) => m.status === "active" && (m.role === "administrator" || m.role === "coordinator"))
       .map((m) => ({ id: m.user_id, name: m.full_name || m.email })),

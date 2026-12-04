@@ -123,3 +123,8 @@ providers. Isolation rests on four things:
 - `role_permissions` links roles to keys; `role_change_events` records every change.
 - The session loads the active membership's role name and permissions from `public.my_access()`; `can(session.active, key)` decides what to show. The database decides what is allowed.
 
+## 7. Location access (1.1.4)
+- A membership is either organisation-wide (`scope_all`) or limited to locations in `membership_locations`. `my_access()` returns `location_ids` (null = all), held on the session as `locationIds`.
+- Location-limited permissions filter rows in the database; the app only uses `locationIds` to trim choices (shift form locations, location pickers) and to hide actions the database would refuse.
+- Future house-level features (house teams, house rosters, house managers) build on the same scope rather than adding a second permission system.
+

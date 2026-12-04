@@ -19,7 +19,7 @@ export default async function NewShiftPage({ searchParams }: PageProps<"/roster/
   const { organisationId, timezone } = session.active;
   const sp = await searchParams;
 
-  const [participants, names, options] = await Promise.all([participantOptions(organisationId), employeeNames(organisationId), shiftFormOptions(organisationId)]);
+  const [participants, names, options] = await Promise.all([participantOptions(organisationId), employeeNames(organisationId), shiftFormOptions(organisationId, session.active.locationIds)]);
   const firstType = options.supportTypes.find((t) => t.active);
 
   let values: ShiftInput = {
