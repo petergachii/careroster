@@ -10,6 +10,28 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.1.8 — House roster (4 Dec 2026)
+- Each house has a **Roster** page (Houses → house → Roster), with a week view on desktop and mobile. Unfilled shifts are marked, and every shift opens the normal shift page.
+- **Recurring patterns**:
+  - Set the worker (or leave it open), shift name, shift type, times (overnight supported), days, and every week, every second week or every day.
+  - Set the first and last dates. An end date is always required, at most a year at a time, and patterns can be extended later.
+  - **Preview** lists every date with the worker's conflicts and saves nothing. **Publish** creates the shifts.
+- **Same shift engine**: published shifts are ordinary CareRoster shifts. Statuses, allocation, availability, leave and conflict checks, override rules, notifications, shift history, attendance, audit and coverage all apply as before.
+  - Dates where the worker has a conflict are left open (unfilled) instead of double-booking, unless someone with override permission gives a reason.
+- **Changes** (from the pattern list, or the links on any shift in a pattern):
+  - **This shift only**: the normal shift edit, including replacing the worker or cancelling.
+  - **This and future shifts**: from a shift or a date onwards. The pattern is split, so earlier shifts keep their original details.
+  - **The whole pattern**: every upcoming shift.
+  - You can change times, the worker, the shift name and workers needed.
+  - Shifts that have started, finished or been cancelled are never changed, and the result says how many were left alone.
+  - Moving times re-checks every allocated worker with the existing conflict rules, and the change is refused (all or nothing) unless overridden.
+  - **End early** cancels upcoming shifts after a date, with a reason, and keeps them on record.
+- **Relief and temporary cover**: allocate anyone to an open shift with the existing allocation tools.
+- Workers get **one summary notification** per publish or change, instead of one per shift.
+- Permissions are the existing roster ones, limited by location: roster management to create and change shifts, allocation to assign workers, and override to accept conflicts.
+- The conflict checks used for real shifts and for previews are now one shared database function, so previews match what allocation will say.
+- Migration 0029; 15 new database tests (including a full year of daily shifts published in under a second) and 3 new unit tests
+
 ## 1.1.7 — House teams and staffing (4 Dec 2026)
 - **Houses** (new menu item) lists every location, houses first. Each house page shows:
   - Team

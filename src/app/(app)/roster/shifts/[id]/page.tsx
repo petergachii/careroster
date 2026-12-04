@@ -376,8 +376,21 @@ export default async function ShiftPage({
               </div>
               {s.recurrence_id && (
                 <div className="flex gap-3 text-muted-foreground">
-                  <Repeat className="mt-0.5 size-4 shrink-0" aria-hidden /> Part
-                  of a repeating series
+                  <Repeat className="mt-0.5 size-4 shrink-0" aria-hidden />
+                  <div className="grid gap-1">
+                    <span>Part of a repeating series</span>
+                    {/* House roster patterns: change this and future shifts, or the whole pattern. Editing above changes this shift only. */}
+                    {s.service_location_id && can(session.active, "shifts.manage") && !["completed", "cancelled", "in_progress"].includes(s.status) && (
+                      <span className="flex flex-wrap gap-x-3">
+                        <Link className="text-primary hover:underline" href={`/houses/${s.service_location_id}/roster?change=${s.id}`}>
+                          Change this and future shifts
+                        </Link>
+                        <Link className="text-primary hover:underline" href={`/houses/${s.service_location_id}/roster?change=${s.id}&scope=all`}>
+                          Change the whole pattern
+                        </Link>
+                      </span>
+                    )}
+                  </div>
                 </div>
               )}
             </CardContent>

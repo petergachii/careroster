@@ -128,6 +128,14 @@ grants new tables to `anon` by default). Add a test in `tests/db/`.
 
 `shifts.category` is kept and set from the support type, so older code and exports still work.
 
+### House roster (0029, version 1.1.8)
+| Object | Purpose |
+|---|---|
+| `shift_recurrences` (+ `location_id`, `employee_id`, `title`, `support_type_id`, `start_time`, `end_time`, `required_workers`, `participant_ids`, `ended_at`, `ended_reason`) | A house roster pattern is a recurrence with a template; `ends_on` is required when `location_id` is set |
+| `private.worker_conflicts(org, employee, starts, ends, support_type, shift?)` | The conflict checks, shared by `get_shift_conflicts` (unchanged behaviour) and roster previews |
+| `private.pattern_dates(...)` | Dates for daily / weekly / fortnightly patterns (same rule as the shift form) |
+| `preview_house_pattern`, `publish_house_pattern`, `extend_house_pattern`, `change_house_pattern(shift, 'future' or 'all', changes)`, `end_house_pattern` | Roster operations; see SECURITY.md |
+
 ### House teams and staffing (0028, version 1.1.7)
 | Table / function | Purpose |
 |---|---|

@@ -125,6 +125,13 @@ The isolation tests were mutation-checked: replacing a participant policy with
 - Routing never trusts the URL to decide membership: the `next` address only decides which page to show; the database decides who joins what.
 - Mutation-checked: dropping the verified-email or matching-email check fails 3 tests.
 
+### House roster (1.1.8)
+- `preview_house_pattern`, `publish_house_pattern`, `extend_house_pattern`, `change_house_pattern` and `end_house_pattern` are SECURITY DEFINER and check `shifts.manage` at the house, `shifts.allocate` when a worker is set, and `shifts.override_conflicts` when an override reason is given, all through `has_permission_at`, so location limits apply.
+- Shifts are written to the existing tables, so their RLS, audit triggers and status rules are unchanged. Rescheduling goes through the existing `guard_shift_reschedule` trigger.
+- Patterns are bounded: an end date is required, at most 366 days per publish, and extensions are capped at a year ahead.
+- Shifts that have started, finished or been cancelled are excluded from bulk changes.
+- `app.quiet_notifications` (transaction-local) suppresses per-shift notifications during bulk work. One summary is sent per affected worker.
+
 ### House teams and staffing (1.1.7)
 - `house_assignments` and `house_staffing_requirements` are read-only to clients; RPCs `save_house_assignment`, `end_house_assignment`, `save_staffing_requirement`, `delete_staffing_requirement` check `houses.manage` at that location (`has_permission_at`).
 - Read access: anyone holding `shifts.view_all`, `employees.view` or `houses.manage` for the location (`private.viewable_house_ids()`); employees also see their own assignments.

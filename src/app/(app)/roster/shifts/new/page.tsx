@@ -31,6 +31,8 @@ export default async function NewShiftPage({ searchParams }: PageProps<"/roster/
     start_time: isTime(sp.start) ? sp.start : "09:00",
     end_time: isTime(sp.end) ? sp.end : "12:00",
     participant_ids: typeof sp.participant === "string" ? [sp.participant] : [],
+    // From a house roster: start the shift at that house.
+    ...(typeof sp.location === "string" && options.locations.some((l) => l.id === sp.location) ? { service_location_id: sp.location } : {}),
     required_workers: 1,
     repeat: "none",
     by_weekday: [],

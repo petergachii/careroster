@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, CalendarDays } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { requireOrgSession } from "@/lib/auth/session";
 import { can, canAny } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -105,6 +106,15 @@ export default async function HousePage({ params }: PageProps<"/houses/[id]">) {
         title={house.name}
         description={[label(house.kind), [house.address_line1, house.suburb, house.state, house.postcode].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}
         crumbs={[{ label: "Houses", href: "/houses" }, { label: house.name }]}
+        actions={
+          canSeeShifts && (
+            <Button asChild>
+              <Link href={`/houses/${id}/roster`}>
+                <CalendarDays /> Roster
+              </Link>
+            </Button>
+          )
+        }
       />
 
       {canSeeShifts && gaps.length > 0 && (

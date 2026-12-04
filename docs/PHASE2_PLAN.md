@@ -123,3 +123,4 @@ A feature counts as done only when its tables, policies, database functions, val
 | 6 Employee documents (v1.1.5) | ✅ migrations 0024–0025; categories, uploads, review, versions, private storage; see CHANGELOG |
 | 7 Document expiry (v1.1.6) | ✅ migrations 0026–0027; dashboard, daily reminders, rostering checks; see CHANGELOG |
 | 8 House teams and staffing (v1.1.7) | ✅ migration 0028; teams with history, requirements, coverage; see CHANGELOG |
+| 9 House roster (v1.1.8) | ✅ migration 0029; patterns, preview, publish, this/future/all changes; see CHANGELOG |

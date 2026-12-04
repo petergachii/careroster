@@ -17,6 +17,7 @@ export function ConfirmDialog({
   destructive = false,
   onConfirm,
   children,
+  defaultOpen = false,
 }: {
   trigger: React.ReactNode;
   title: string;
@@ -25,8 +26,10 @@ export function ConfirmDialog({
   destructive?: boolean;
   onConfirm: () => Promise<unknown> | unknown;
   children?: React.ReactNode;
+  /** Open on first render (e.g. when a link asks for this dialog). */
+  defaultOpen?: boolean;
 }) {
-  const [open, setOpen] = React.useState(false);
+  const [open, setOpen] = React.useState(defaultOpen);
   const [pending, start] = React.useTransition();
 
   return (
