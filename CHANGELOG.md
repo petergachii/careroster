@@ -16,7 +16,8 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - People already in one organisation see a notice on their dashboard and can join another without affecting the first
 - Signing up from an invitation locks the invited email and explains the next step; an expired or misdirected email link keeps the destination; a sign-in code that lands on the home page is completed instead of dropped
 - Acceptance runs under a row lock (no double acceptance), needs a verified email that matches the invitation, refuses expired, withdrawn or used invitations and deactivated roles, assigns exactly the invited role, and is recorded in the audit log
-- Migration 0020; 10 new database tests and 4 new browser tests (163 unit and database tests, 58 browser tests)
+- Role history now lists changes made in the same instant in the right order (found by CI)
+- Migrations 0020–0021; 10 new database tests and 4 new browser tests (163 unit and database tests, 58 browser tests)
 
 ## 1.1.0 — Custom roles and permissions (4 Dec 2026)
 - Settings → Users & permissions → Roles: create, describe, duplicate, deactivate and reactivate roles; choose whether a role uses the manager workspace or the worker app
