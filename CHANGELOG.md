@@ -10,6 +10,18 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.1.6 — Document expiry, reminders and rostering checks (4 Dec 2026)
+- **Document expiry** page (new menu item for anyone who can view documents). It shows counts of valid, expiring, expired, awaiting-review and missing documents, worked out from the data each time.
+  - Filter by status, expiry period (expired, or within 30/60/90 days), document type, location or house, and employee.
+  - Results are sorted with the most urgent first, and each row links to the employee's documents.
+- **Reminders** run once a day in the database at 7:15am AEDT (pg_cron). When an approved document enters its category's "expires soon" window, the employee and the reviewers who look after them get a notification. They get another when it expires. Each is sent once, and not at all if a newer approved document already exists.
+- **Rostering**:
+  - An approved, in-date document in a category linked to a credential type (for example First aid) now satisfies a support type's credential requirement, just like a certification record.
+  - Categories can be set to **Needed to be rostered**. A worker without a valid approved document on the day of the shift then shows a "missing" or "expired" conflict. This uses the existing conflict and override rules.
+  - Off for every category until an administrator turns it on.
+- Only employees and categories the viewer may see are included. Location-limited staff see their locations only, and restricted categories need the restricted permission.
+- Migrations 0026–0027; 7 new database tests and 3 new unit tests
+
 ## 1.1.5 — Employee documents (4 Dec 2026)
 - Every employee has a **Documents & credentials** page (Employees → employee → Documents). Workers have their own under **My profile → Documents & credentials**
 - Upload PDF, PNG or JPG files up to 10 MB. Files go to private storage: there are no public links, and downloads use a signed link that expires after a minute, given only to people who can see the document

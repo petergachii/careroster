@@ -128,6 +128,14 @@ grants new tables to `anon` by default). Add a test in `tests/db/`.
 
 `shifts.category` is kept and set from the support type, so older code and exports still work.
 
+### Document expiry (0026–0027, version 1.1.6)
+| Object | Purpose |
+|---|---|
+| `document_categories.blocks_rostering` | When on, `get_shift_conflicts` raises `document_missing` / `document_expired` without a valid approved document on the shift date |
+| `document_compliance(org)` | Rows per current document (valid, expiring, expired, submitted, under_review, rejected) plus `missing` for required categories; reusable by a later compliance module |
+| `document_reminders` | One row per document and reminder kind (expiring, expired) so each is sent once |
+| `private.send_document_reminders()` | Daily via pg_cron job `careroster-document-reminders` (20:15 UTC) |
+
 ### Employee documents (0024–0025, version 1.1.5)
 | Table | Purpose | Who can read | Who can write |
 |---|---|---|---|

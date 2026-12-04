@@ -29,6 +29,7 @@ export type DocumentCategory = {
   certification_kind: string | null;
   active: boolean;
   sort_order: number;
+  blocks_rostering?: boolean;
 };
 
 export type EmployeeDocument = {
@@ -141,4 +142,89 @@ export function formatBytes(n: number) {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+
+// ------------------------------------------------------------------ dashboard (1.1.6)
+
+export type ComplianceState = "valid" | "expiring" | "expired" | "submitted" | "under_review" | "rejected" | "missing";
+export type ComplianceRow = {
+  employee_id: string;
+  employee_name: string;
+  category_id: string;
+  category_name: string;
+  document_id: string | null;
+  state: ComplianceState;
+  expires_on: string | null;
+  days_left: number | null;
+  required: boolean;
+  restricted: boolean;
+  replacement_requested: boolean;
+  location_ids: string[];
+};
+export type ComplianceFilters = { employee?: string; category?: string; location?: string; period?: string; status?: string };
+
+export const COMPLIANCE_LABELS: Record<ComplianceState, string> = {
+  valid: "Valid",
+  expiring: "Expires soon",
+  expired: "Expired",
+  submitted: "Awaiting review",
+  under_review: "Under review",
+  rejected: "Rejected",
+  missing: "Missing",
+};
+export const COMPLIANCE_TONES: Record<ComplianceState, "neutral" | "info" | "success" | "warning" | "danger"> = {
+  valid: "success",
+  expiring: "warning",
+  expired: "danger",
+  submitted: "info",
+  under_review: "info",
+  rejected: "danger",
+  missing: "danger",
+};
+/** "review" groups submitted and under review. */
+export const STATUS_FILTERS = ["valid", "expiring", "expired", "review", "rejected", "missing"] as const;
+export const PERIOD_FILTERS = ["expired", "30", "60", "90"] as const;
+
+export function filterCompliance(rows: ComplianceRow[], f: ComplianceFilters): ComplianceRow[] {
+  return rows.filter((r) => {
+    if (f.employee && r.employee_id !== f.employee) return false;
+    if (f.category && r.category_id !== f.category) return false;
+    if (f.location && !r.location_ids.includes(f.location)) return false;
+    if (f.status) {
+      if (f.status === "review" ? !["submitted", "under_review"].includes(r.state) : r.state !== f.status) return false;
+    }
+    if (f.period) {
+      if (f.period === "expired") {
+        if (r.state !== "expired") return false;
+      } else {
+        const n = Number(f.period);
+        if (!Number.isFinite(n) || r.days_left === null || r.days_left > n) return false;
+      }
+    }
+    return true;
+  });
+}
+
+export function summariseCompliance(rows: ComplianceRow[]) {
+  const n = (pred: (r: ComplianceRow) => boolean) => rows.filter(pred).length;
+  return {
+    valid: n((r) => r.state === "valid"),
+    expiring: n((r) => r.state === "expiring"),
+    expired: n((r) => r.state === "expired"),
+    review: n((r) => r.state === "submitted" || r.state === "under_review"),
+    missing: n((r) => r.state === "missing"),
+    rejected: n((r) => r.state === "rejected"),
+  };
+}
+
+const PRIORITY: Record<ComplianceState, number> = { expired: 0, missing: 1, rejected: 2, expiring: 3, submitted: 4, under_review: 4, valid: 5 };
+/** Most urgent first, then soonest expiry, then name. */
+export function sortCompliance(rows: ComplianceRow[]) {
+  return [...rows].sort(
+    (a, b) =>
+      PRIORITY[a.state] - PRIORITY[b.state] ||
+      (a.days_left ?? 99999) - (b.days_left ?? 99999) ||
+      a.employee_name.localeCompare(b.employee_name) ||
+      a.category_name.localeCompare(b.category_name),
+  );
 }

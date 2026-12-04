@@ -125,6 +125,13 @@ The isolation tests were mutation-checked: replacing a participant policy with
 - Routing never trusts the URL to decide membership: the `next` address only decides which page to show; the database decides who joins what.
 - Mutation-checked: dropping the verified-email or matching-email check fails 3 tests.
 
+### Document expiry (1.1.6)
+- `document_compliance(org)` is SECURITY DEFINER but returns only:
+  - employees the caller holds `documents.view` for (organisation-wide or through their locations)
+  - restricted categories only with `documents.view_restricted`
+  - nothing at all for anyone else.
+- `private.send_document_reminders()` runs from pg_cron as the database owner. Execution is revoked from users. `document_reminders` has RLS on and no policies.
+
 ### Employee documents (1.1.5)
 - Files live in the private `employee-documents` bucket (10 MB, PDF/PNG/JPEG only) at `<org>/<employee>/<uuid>.<ext>`. No public URLs: the download route reads the document row as the user (RLS) and redirects to a 60-second signed URL.
 - Storage policies:

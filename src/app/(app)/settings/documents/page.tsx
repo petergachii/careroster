@@ -52,6 +52,7 @@ export default async function DocumentSettingsPage() {
                       {!c.employee_can_view ? "Hidden from employees" : c.employee_can_upload ? "Employees upload" : "Managers upload"}
                     </StatusBadge>
                     {c.restricted && <StatusBadge tone="warning">Restricted</StatusBadge>}
+                    {c.blocks_rostering && <StatusBadge tone="info">Needed to be rostered</StatusBadge>}
                   </span>
                 </div>
                 <CategoryForm category={c} />

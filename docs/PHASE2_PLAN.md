@@ -121,3 +121,4 @@ A feature counts as done only when its tables, policies, database functions, val
 | 4 Progress notes (v1.0.9) | ✅ migrations 0017–0018; configurable sections; draft/submit/return/approve; amendments keep originals; author/manager-only access; rule-based writing checks; AI assistant interface + redaction (not connected); review queue and dashboards; 16 new tests |
 | 5 Roles, invitations, location access (v1.1.0–1.1.4) | ✅ migrations 0019–0023; custom roles and 24 permissions; invitation routing by verified email; member employee records; location access for 15 permissions; see CHANGELOG |
 | 6 Employee documents (v1.1.5) | ✅ migrations 0024–0025; categories, uploads, review, versions, private storage; see CHANGELOG |
+| 7 Document expiry (v1.1.6) | ✅ migrations 0026–0027; dashboard, daily reminders, rostering checks; see CHANGELOG |

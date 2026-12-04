@@ -3,7 +3,11 @@ import {
   checkDocumentFile,
   documentFileType,
   effectiveStatus,
+  filterCompliance,
   missingCategories,
+  sortCompliance,
+  summariseCompliance,
+  type ComplianceRow,
   sniffDocumentType,
   todayIn,
   type DocumentCategory,
@@ -63,5 +67,37 @@ describe("file checks", () => {
     const at = new Date("2027-01-01T14:30:00Z"); // 1:30am on 2 Jan in Melbourne
     expect(todayIn("Australia/Melbourne", at)).toBe("2027-01-02");
     expect(todayIn("UTC", at)).toBe("2027-01-01");
+  });
+});
+
+
+const row = (over: Partial<ComplianceRow>): ComplianceRow => ({
+  employee_id: "e1", employee_name: "Ash", category_id: "c1", category_name: "Screening", document_id: "d",
+  state: "valid", expires_on: "2030-01-01", days_left: 400, required: true, restricted: false,
+  replacement_requested: false, location_ids: ["l1"], ...over,
+});
+
+describe("compliance dashboard helpers", () => {
+  const rows = [
+    row({}),
+    row({ employee_id: "e2", employee_name: "Bo", state: "expiring", days_left: 12, location_ids: ["l2"] }),
+    row({ state: "expired", days_left: -5, category_id: "c2", category_name: "First aid" }),
+    row({ state: "submitted", days_left: null, expires_on: null, category_id: "c3" }),
+    row({ employee_id: "e2", employee_name: "Bo", state: "missing", document_id: null, days_left: null, expires_on: null, location_ids: ["l2"] }),
+  ];
+  it("filters by employee, category, location, status and period", () => {
+    expect(filterCompliance(rows, { employee: "e2" })).toHaveLength(2);
+    expect(filterCompliance(rows, { category: "c2" })).toHaveLength(1);
+    expect(filterCompliance(rows, { location: "l2" })).toHaveLength(2);
+    expect(filterCompliance(rows, { status: "review" }).map((r) => r.state)).toEqual(["submitted"]);
+    expect(filterCompliance(rows, { period: "30" }).map((r) => r.state).sort()).toEqual(["expired", "expiring"]);
+    expect(filterCompliance(rows, { period: "expired" }).map((r) => r.state)).toEqual(["expired"]);
+    expect(filterCompliance(rows, { period: "nonsense" })).toHaveLength(0);
+  });
+  it("counts each state from the data", () => {
+    expect(summariseCompliance(rows)).toEqual({ valid: 1, expiring: 1, expired: 1, review: 1, missing: 1, rejected: 0 });
+  });
+  it("sorts the most urgent first", () => {
+    expect(sortCompliance(rows).map((r) => r.state)).toEqual(["expired", "missing", "expiring", "submitted", "valid"]);
   });
 });

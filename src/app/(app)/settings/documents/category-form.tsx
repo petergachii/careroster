@@ -85,6 +85,7 @@ export function CategoryForm({ category }: { category?: DocumentCategory }) {
         <Check id={`cat-employee_can_view-${key}`} name="employee_can_view" label="Employees can see theirs" hint="Off for internal records." defaultChecked={category?.employee_can_view ?? true} />
         <Check id={`cat-employee_can_upload-${key}`} name="employee_can_upload" label="Employees can upload" hint="Needs “can see theirs”." defaultChecked={category?.employee_can_upload ?? true} />
         <Check id={`cat-restricted-${key}`} name="restricted" label="Restricted" hint="Managers also need the restricted-documents permission." defaultChecked={category?.restricted ?? false} />
+        <Check id={`cat-blocks_rostering-${key}`} name="blocks_rostering" label="Needed to be rostered" hint="Without a valid approved one, rostering shows a conflict (overridable with permission)." defaultChecked={category?.blocks_rostering ?? false} />
         {category && <Check id={`cat-active-${key}`} name="active" label="In use" hint="Turn off to stop new uploads. Existing documents are kept." defaultChecked={category.active} />}
       </div>
       <div className="flex gap-2">
