@@ -125,6 +125,27 @@ The isolation tests were mutation-checked: replacing a participant policy with
 - Routing never trusts the URL to decide membership: the `next` address only decides which page to show; the database decides who joins what.
 - Mutation-checked: dropping the verified-email or matching-email check fails 3 tests.
 
+### Employee documents (1.1.5)
+- Files live in the private `employee-documents` bucket (10 MB, PDF/PNG/JPEG only) at `<org>/<employee>/<uuid>.<ext>`. No public URLs: the download route reads the document row as the user (RLS) and redirects to a 60-second signed URL.
+- Storage policies:
+  - Insert only into a folder the caller may upload to: their own employee folder, or `documents.upload` for that employee (location-scoped).
+  - No update policy, so files are never overwritten.
+  - Read only when a visible `employee_documents` row points at the file, or for the uploader's own not-yet-recorded file.
+  - Delete only the uploader's own file while no document uses it.
+- `employee_documents` and `employee_document_events` are read-only to clients; every change goes through RPCs (`create_employee_document`, `submit_employee_document`, `update_document_draft`, `delete_document_draft`, `review_employee_document`, `save_document_category`).
+- `create_employee_document` checks four things against `storage.objects` (as the definer):
+  - the file belongs to the caller
+  - its path matches the organisation and employee
+  - its type matches its extension
+  - its size is at most 10 MB
+- The server then reads the file's first bytes (through a signed URL, as the user) and deletes the draft and the file if they aren't a real PDF, PNG or JPEG.
+- Visibility:
+  - The employee sees their own documents in categories marked visible to employees.
+  - Managers need `documents.view` (location-scoped), plus `documents.view_restricted` for restricted categories.
+  - Drafts are visible only to their uploader.
+- Self-review is refused unless the reviewer holds the Administrator role.
+- Malware scanning is not available on the current storage provider; downloads are served as attachments.
+
 ### Location access (1.1.4)
 - `organisation_memberships.scope_all` (default true) and `membership_locations` hold someone's locations. 15 permissions are *location-scoped* (shift viewing, rostering, allocation, conflict overrides, participants, sensitive participant details, employees, availability, leave approval, attendance, checklist results, progress notes and their review). Every other permission stays organisation-wide.
 - Read rules: organisation-wide holders match through `private.orgs_with_permission_unscoped(key)`; location-limited holders match only rows whose id is in `private.scoped_<kind>_ids(key)`, which joins through the record's location (a shift's service location; a participant's or employee's `*_locations` rows; notes, attendance and checklists through their shift). Records with no location are visible only to organisation-wide holders.

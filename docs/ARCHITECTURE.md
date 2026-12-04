@@ -123,6 +123,15 @@ providers. Isolation rests on four things:
 - `role_permissions` links roles to keys; `role_change_events` records every change.
 - The session loads the active membership's role name and permissions from `public.my_access()`; `can(session.active, key)` decides what to show. The database decides what is allowed.
 
+## 8. Employee documents (1.1.5)
+- **Upload path.** Browser → Supabase Storage directly (keeps 10 MB files off the 4.5 MB function body limit). Then `recordDocument` runs on the server:
+  1. Creates a draft through the RPC, which checks the stored file.
+  2. Reads the first bytes through a signed URL and compares them with the declared type.
+  3. Submits, if asked.
+  4. On any failure, removes both the draft and the file.
+- **Sharing.** `DocumentsWorkspace` (`src/app/(app)/documents/workspace.tsx`) is shared by the employee page (`/employees/[id]/documents`) and self-service (`/profile/documents`). Notifications link to `/documents/[id]`, which redirects to the right page.
+- **Reuse.** Expiry monitoring, reminders and shift eligibility (next release) read the same tables. `document_categories.certification_kind` and `reminder_days` exist for that.
+
 ## 7. Location access (1.1.4)
 - A membership is either organisation-wide (`scope_all`) or limited to locations in `membership_locations`. `my_access()` returns `location_ids` (null = all), held on the session as `locationIds`.
 - Location-limited permissions filter rows in the database; the app only uses `locationIds` to trim choices (shift form locations, location pickers) and to hide actions the database would refuse.

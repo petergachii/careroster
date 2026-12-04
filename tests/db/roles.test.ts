@@ -194,8 +194,10 @@ describe("built-in roles", () => {
       "notes.view_all",
       "notes.review",
     ];
+    // New in 1.1.5: employee documents (restricted documents and categories stay with administrators).
+    const documentModules = ["documents.view", "documents.upload", "documents.review"];
     expect(await perms(roles.coordinator)).toEqual(
-      [...managerCommon, ...managerModules].sort(),
+      [...managerCommon, ...managerModules, ...documentModules].sort(),
     );
     expect(await perms(roles.support_worker)).toEqual([
       "availability.manage_own",

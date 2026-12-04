@@ -10,6 +10,26 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.1.5 — Employee documents (4 Dec 2026)
+- Every employee has a **Documents & credentials** page (Employees → employee → Documents). Workers have their own under **My profile → Documents & credentials**
+- Upload PDF, PNG or JPG files up to 10 MB. Files go to private storage: there are no public links, and downloads use a signed link that expires after a minute, given only to people who can see the document
+- The server checks each file's contents, so a renamed file pretending to be a PDF or image is refused. Malware scanning isn't available on the current storage provider and isn't claimed
+- Employees and managers upload into the same system. Who uploaded each file is recorded
+- **Document categories** (Settings → Document categories). Twelve starting categories, all editable. Each category sets:
+  - whether expiry is required, optional or not used
+  - whether uploads need review
+  - whether employees can upload and can see their documents
+  - whether it is restricted (police checks, by default)
+  - whether every employee must have one
+  - how many days before expiry it counts as "expires soon"
+- **Review**: Draft, Submitted, Under review, Approved and Rejected. A rejection needs a reason, which the employee sees. Reviewers can ask for a new version of an approved document. Nobody except an administrator can review their own documents
+- **Versions**: uploading a new version never overwrites anything. The old version stays valid until the new one is approved, then it is marked Superseded and kept with its file. Every document has a history of who did what
+- Missing required documents and expired or soon-to-expire ones are shown on each employee's page. "Expired" is worked out from the expiry date each time, so it can't go stale
+- A document can be linked as evidence for an existing qualification or certification record; those records are unchanged
+- New permissions: view documents, view restricted documents, upload for employees, review documents, manage document categories. Administrators get all five. Rostering coordinators get view, upload and review. Location-limited staff only see documents of employees at their locations
+- Notifications when a document is submitted, approved, rejected, needs replacing, or is added to someone's profile
+- Migrations 0024–0025; 18 new database tests and 5 new unit tests
+
 ## 1.1.4 — Location access: limit staff to their houses (4 Dec 2026)
 - Settings → Users has a Locations column. A manager can be given access to all locations (the default, so nothing changes for existing staff) or only to chosen houses, branches or programs
 - Invitations can be limited to locations too. Someone who is already location-limited can only invite people, or change people's access, within their own locations

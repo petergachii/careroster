@@ -128,6 +128,15 @@ grants new tables to `anon` by default). Add a test in `tests/db/`.
 
 `shifts.category` is kept and set from the support type, so older code and exports still work.
 
+### Employee documents (0024–0025, version 1.1.5)
+| Table | Purpose | Who can read | Who can write |
+|---|---|---|---|
+| `document_categories` | Upload rules per category: expiry rule, review, employee upload/view, restricted, required, reminder days, optional `certification_kind` | members of the organisation | `save_document_category` (`documents.configure`) |
+| `employee_documents` | One row per uploaded file (a version). `replaces_id` chains versions; `status` draft → submitted → under_review → approved/rejected; superseded when a replacement is approved. Expired is derived from `expires_on` | the employee (visible categories); `documents.view` (+ `documents.view_restricted`); drafts only their uploader | RPCs only |
+| `employee_document_events` | History: uploaded, submitted, review started, approved, rejected, replacement requested, superseded | whoever can see the document | RPCs only |
+
+Storage bucket `employee-documents` (private). Optional `certification_id` / `qualification_id` link a document as evidence for an existing record.
+
 ### Location access (0023, version 1.1.4)
 | Table / column | Purpose | Who can read | Who can write |
 |---|---|---|---|

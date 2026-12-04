@@ -6,6 +6,8 @@ import { label } from "@/lib/domain";
 import { CheckBadge, ExpiryBadge } from "@/components/check-badge";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { FileBadge } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ContactForm } from "./contact-form";
 
@@ -87,8 +89,15 @@ export default async function ProfilePage() {
         {emp && (
           <Card className="lg:col-span-2">
             <CardHeader>
-              <CardTitle>Credentials</CardTitle>
-              <CardDescription>Recorded by your administrator. Tell them when you renew something.</CardDescription>
+              <CardTitle className="flex flex-wrap items-center justify-between gap-2">
+                Credentials
+                <Button asChild size="sm">
+                  <Link href="/profile/documents">
+                    <FileBadge /> Documents &amp; credentials
+                  </Link>
+                </Button>
+              </CardTitle>
+              <CardDescription>Recorded by your administrator. Upload renewals and certificates under Documents &amp; credentials.</CardDescription>
             </CardHeader>
             <CardContent>
               {certs && certs.length ? (

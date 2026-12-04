@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ClipboardCheck, FileText, ListChecks, MapPin, ShieldCheck, Users } from "lucide-react";
+import { ClipboardCheck, FileBadge, FileText, ListChecks, MapPin, ShieldCheck, Users } from "lucide-react";
 import { requireOrgSession } from "@/lib/auth/session";
 import { can, canAny, type Permission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -23,6 +23,7 @@ const LINKS: { href: string; label: string; icon: typeof Users; permission: Perm
   { href: "/settings/checklists", label: "Checklists", icon: ClipboardCheck, permission: ["checklists.manage"] },
   { href: "/settings/notes", label: "Progress notes", icon: FileText, permission: ["settings.manage"] },
   { href: "/settings/locations", label: "Locations", icon: MapPin, permission: ["settings.manage"] },
+  { href: "/settings/documents", label: "Document categories", icon: FileBadge, permission: ["documents.configure"] },
 ];
 
 export default async function SettingsPage() {

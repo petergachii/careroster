@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { KeyRound, Pencil } from "lucide-react";
+import { FileBadge, KeyRound, Pencil } from "lucide-react";
 import { requireOrgSession } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { canGrant } from "@/lib/auth/role-utils";
@@ -64,14 +64,25 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[id
         description={[e.position, label(e.employment_type)].filter(Boolean).join(" · ")}
         crumbs={[{ label: "Employees", href: "/employees" }, { label: name }]}
         actions={
-          canManage && (
+          (canManage || can(session.active, "documents.view")) && (
             <>
-              <Button asChild variant="outline">
-                <Link href={`/employees/${id}/edit`}>
-                  <Pencil /> Edit
-                </Link>
-              </Button>
-              <ActiveToggle employeeId={id} active={e.status !== "inactive"} name={name} />
+              {can(session.active, "documents.view") && (
+                <Button asChild variant="outline">
+                  <Link href={`/employees/${id}/documents`}>
+                    <FileBadge /> Documents
+                  </Link>
+                </Button>
+              )}
+              {canManage && (
+                <>
+                  <Button asChild variant="outline">
+                    <Link href={`/employees/${id}/edit`}>
+                      <Pencil /> Edit
+                    </Link>
+                  </Button>
+                  <ActiveToggle employeeId={id} active={e.status !== "inactive"} name={name} />
+                </>
+              )}
             </>
           )
         }
