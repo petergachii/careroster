@@ -38,7 +38,7 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 
 Also: toast messages' text colours now meet WCAG contrast (Sonner's defaults were just under 4.5:1).
 
-Migration 0035. Tests: 12 database tests and 15 tests for the CSV, Excel, ZIP and mapping code.
+Migrations 0035 (Migration Centre) and 0036 (the staging tables are select-only through the API; Supabase's default grants had given every privilege, with RLS already blocking writes). Tests: 12 database tests and 15 tests for the CSV, Excel, ZIP and mapping code.
 
 ## 1.2.1 — Platform support access and isolation tests (Release B) (5 Dec 2026)
 **Support access (just in time)**

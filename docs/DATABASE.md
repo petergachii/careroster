@@ -128,7 +128,7 @@ grants new tables to `anon` by default). Add a test in `tests/db/`.
 
 `shifts.category` is kept and set from the support type, so older code and exports still work.
 
-### Migration Centre (0035, version 1.2.2)
+### Migration Centre (0035–0036, version 1.2.2)
 | Object | Purpose |
 |---|---|
 | permission `data.import` | Needed with `employees.manage` or `participants.manage`, held for the whole organisation |
@@ -142,7 +142,7 @@ grants new tables to `anon` by default). Add a test in `tests/db/`.
 | `migration_save_template`, `migration_delete_template` | Templates |
 | `private.migration_purge()` (pg_cron, daily) | Clears raw and cleaned cell values 30 days after a batch finishes |
 
-All three tables are readable only with `data.import` (whole organisation) and are changed only through the functions above.
+All three tables are readable only with `data.import` (whole organisation) and are changed only through the functions above. Migration 0036 narrows their grants to `select` for `authenticated` and nothing for `anon` (Supabase's default privileges otherwise grant everything; RLS already refused writes).
 
 ### Platform support access (0033–0034, version 1.2.1)
 | Object | Purpose |
