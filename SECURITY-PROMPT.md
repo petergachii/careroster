@@ -133,7 +133,11 @@ Status key: **Pass** · **Partial** (works, with a known gap) · **Fail** · **N
 - **Test performed:** `tests/db/rate-limits.test.ts` (6 tests: limit and wait time, separate keys, window reset, input validation, logging, counters unreadable by anon and signed-in users).
 
 ### 13 Restrictive CORS — Pass
-- **Evidence:** The app defines no CORS headers, so browsers block cross-origin reads of its responses. Server actions are POSTs that Next.js accepts only from the same origin. Supabase's own CORS applies to its API, which RLS and the publishable key protect.
+- **Evidence:**
+  - The app sets no CORS headers itself.
+  - Vercel adds `access-control-allow-origin: *` to **prerendered public pages** (seen on `/login` in production, 5 Dec 2026, and on the 1.1.8 deployment too). A wildcard origin never allows credentials, so another site can read only what any signed-out visitor sees. Signed-in, per-user pages are rendered per request and can't be read cross-origin with the user's cookies.
+  - Server actions are POSTs that Next.js accepts only from the same origin.
+  - Supabase's own CORS applies to its API, which RLS and the publishable key protect.
 - **Risk:** Low.
 - **Remediation:** None.
 - **Code change required:** No. **Production configuration required:** No.
