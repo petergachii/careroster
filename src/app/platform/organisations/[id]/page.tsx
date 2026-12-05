@@ -10,6 +10,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "../page";
 import { StatusControl } from "./status-control";
+import { SupportStart } from "./support-start";
+import { SessionsTable, type SupportSessionRow } from "../../support/sessions-table";
 
 export const metadata: Metadata = { title: "Organisation" };
 
@@ -55,6 +57,8 @@ export default async function PlatformOrganisationPage(props: PageProps<"/platfo
   if (error?.code === "P0002" || !data) notFound();
   if (error) throw new Error("Couldn't load the organisation.");
   const o = data as Detail;
+  const canSupport = atLeast(access.role, "platform_support_admin");
+  const sessions = canSupport ? (((await supabase.rpc("platform_support_sessions", { p_org: id })).data ?? []) as SupportSessionRow[]) : [];
 
   return (
     <>
@@ -164,6 +168,29 @@ export default async function PlatformOrganisationPage(props: PageProps<"/platfo
             </p>
           </CardContent>
         </Card>
+        {canSupport && (
+          <Card className="lg:col-span-3">
+            <CardHeader>
+              <CardTitle>Support access</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-6 lg:grid-cols-3">
+              <div className="grid content-start gap-2 text-sm">
+                <p className="text-muted-foreground">
+                  Look into this organisation for a limited time, with a reason its administrators can see. You won&apos;t see participant records,
+                  progress notes or files.
+                </p>
+                <SupportStart organisationId={o.id} />
+              </div>
+              <div className="lg:col-span-2">
+                {sessions.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No support sessions for this organisation yet.</p>
+                ) : (
+                  <SessionsTable rows={sessions} isSuperadmin={atLeast(access.role, "platform_superadmin")} showOrganisation={false} />
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </div>
     </>
   );

@@ -7,5 +7,6 @@ export function notificationHref(n: { entity_type: string | null; entity_id: str
   }
   if (n.entity_type === "progress_note" && n.entity_id) return `/notes/${n.entity_id}`;
   if (n.entity_type === "employee_document" && n.entity_id) return `/documents/${n.entity_id}`;
+  if (n.entity_type === "platform_support") return "/settings/platform-access";
   return null;
 }

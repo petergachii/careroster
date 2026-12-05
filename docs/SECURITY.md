@@ -6,6 +6,16 @@
 > assessment (for example a Privacy Impact Assessment) before you handle real
 > participant data.
 
+## 1.2.1 additions
+- **Support sessions:** `private.platform_support_sessions`.
+  - Each session belongs to one organisation, one platform admin and one reason, with scope `read` or `write` and 15–240 minutes.
+  - Write needs approval by a different superadmin. Expiry is checked on every call.
+  - All access goes through `private.support_session(id, write)`, which needs the caller to be the session owner, aal2 and an active session.
+  - Reads use `platform_support_view(session, section)`, with fixed sections that exclude participants, notes and files. The only write is `platform_support_assign_role`, which goes through the normal membership triggers.
+  - Every call is logged to `platform_audit_events`.
+  - Organisations see sessions through `organisation_support_sessions` (`audit.view` or `users.manage`) and can end them with `organisation_end_support_session` (`users.manage`).
+- **Isolation matrix:** `tests/db/isolation-matrix.test.ts` checks every `organisation_id` table for cross-tenant reads, updates and deletes, plus storage and function probes, across three organisations.
+
 ## 1.2.0 additions
 - **Membership rows:**
   - `user_id`, `organisation_id` and `id` are immutable (`guard_membership_identity` trigger, applied to every caller).

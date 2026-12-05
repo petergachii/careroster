@@ -10,6 +10,35 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.2.1 — Platform support access and isolation tests (Release B) (5 Dec 2026)
+**Support access (just in time)**
+- A platform support admin or superadmin can look into **one organisation for a limited time** (15 minutes to 4 hours), with a written reason. Start it from the organisation's page in `/platform`.
+- **Read-only by default.** Making changes needs a **second superadmin's approval**; nobody can approve their own request. Pending requests lapse after 24 hours.
+- **Not impersonation**: support keeps their own identity and never signs in as anyone. A banner shows the organisation, the access level and the minutes left on every support page.
+- **What support can see:** members and roles, locations, employees (no contact details), the next 14 days of roster (no participant names), document records (no files) and the organisation's activity log (what happened, not the changed values). **Never:** participant records, sensitive participant information, progress notes or any file.
+- **What support can change** (with approval): a member's role, for example when the only administrator has left. It goes through the organisation's normal role rules and audit log.
+- **Every section opened and every change** is written to the platform audit log.
+- **The organisation is in control:**
+  - Its administrators are notified when a session starts or is approved, and when support changes a role.
+  - **Settings → Platform support access** shows every session: who, why, when and exactly what they opened.
+  - Anyone who manages users can end a session immediately.
+- Sessions expire on their own. The admin who opened a session, or any superadmin, can also end it at any time.
+
+**Three-organisation isolation tests**
+- ABC, Sunshine and Helping Hands each get the same records: staff, participants, shifts, documents, files and more.
+- For every one of the 48 tables with an `organisation_id` column (found from the schema, so new tables are covered automatically):
+  - Each organisation's administrator and support worker reads **zero** rows of the other two.
+  - No administrator can update or delete their rows, even by ID.
+- Also covered:
+  - Files in another organisation's folder can't be listed, read or removed.
+  - Nine functions given another organisation's IDs return nothing and change nothing.
+  - Records can't be moved into another organisation.
+
+Migrations 0033 (notification type) and 0034 (support access). Tests:
+- 13 support-access database tests;
+- 7 isolation-matrix tests;
+- 2 more signed-out route checks.
+
 ## 1.2.0 — Platform foundation (Release A) (5 Dec 2026)
 Assessment and plan for the platform expansion: `docs/PLATFORM_PLAN.md`.
 

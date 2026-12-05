@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 const ITEMS: { href: string; label: string; min: PlatformRole }[] = [
   { href: "/platform", label: "Overview", min: "platform_readonly_admin" },
   { href: "/platform/organisations", label: "Organisations", min: "platform_readonly_admin" },
+  { href: "/platform/support", label: "Support access", min: "platform_support_admin" },
   { href: "/platform/admins", label: "Administrators", min: "platform_support_admin" },
   { href: "/platform/audit", label: "Audit log", min: "platform_readonly_admin" },
 ];

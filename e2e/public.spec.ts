@@ -2,6 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const PROTECTED = [
+  "/platform/support",
+  "/settings/platform-access",
   "/platform",
   "/platform/organisations",
   "/platform/admins",

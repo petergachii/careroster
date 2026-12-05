@@ -128,7 +128,8 @@ providers. Isolation rests on four things:
 - `lib/platform.ts` `requirePlatform(min)` 404s for non-platform users and redirects to `/platform/mfa` until the session is aal2. The database checks role and MFA again on every call.
 - Organisation suspension reuses the membership status that every existing check already uses, so no access function had to change.
 - Organisation hierarchy: Administrator = organisation superadmin; `lib/auth/role-templates.ts` seeds new roles through the existing `create_role` and `set_role_permissions`.
-- Plan for releases B–J: `docs/PLATFORM_PLAN.md`.
+- **Support access (1.2.1):** `/platform/support/[id]?section=…`. A sticky banner (`support-banner.tsx`) shows the organisation, scope and minutes left. Sections are read through `platform_support_view`, never through the organisation's own tables or RLS, so support can't see anything outside the listed sections. Organisations see sessions at `/settings/platform-access`.
+- Plan for releases C–J: `docs/PLATFORM_PLAN.md`.
 
 ## 9. Houses (1.1.7)
 - A house is a `service_location`. Teams and staffing requirements hang off it. Shifts stay in the one shift engine (`shifts.service_location_id`), and coverage is calculated from them, so attendance, notifications and reporting keep working.

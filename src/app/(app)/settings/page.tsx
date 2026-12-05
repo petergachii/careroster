@@ -24,6 +24,7 @@ const LINKS: { href: string; label: string; icon: typeof Users; permission: Perm
   { href: "/settings/notes", label: "Progress notes", icon: FileText, permission: ["settings.manage"] },
   { href: "/settings/locations", label: "Locations", icon: MapPin, permission: ["settings.manage"] },
   { href: "/settings/documents", label: "Document categories", icon: FileBadge, permission: ["documents.configure"] },
+  { href: "/settings/platform-access", label: "Platform support access", icon: ShieldCheck, permission: ["audit.view", "users.manage"] },
 ];
 
 export default async function SettingsPage() {

@@ -1,6 +1,6 @@
 # CareRoster — 27-point security review
 
-Maintained with each release. **Last reviewed: 5 December 2026, version 1.2.0.**
+Maintained with each release. **Last reviewed: 5 December 2026, version 1.2.1.**
 
 Rules for this document:
 - A check passes only with evidence. A related package or setting existing is not evidence.
@@ -270,6 +270,7 @@ Status key: **Pass** · **Partial** (works, with a known gap) · **Fail** · **N
   - Rate-limit and upload events are also logged as structured JSON in Vercel logs, without identifiers.
   - The audit log already records changes to roles, permissions, membership, shifts, documents and attendance, including override reasons.
   - Since 1.2.0, platform actions (suspension, reactivation, platform role grants and removals) go to an append-only platform audit log that nobody can edit, delete or truncate.
+  - Since 1.2.1, every support session start, approval and end, every section support opens, and every support change is logged there too, and shown to the organisation.
 - **Risk:** Medium-low:
   - Reads of sensitive participant information aren't logged individually.
   - Failed sign-ins below the limit aren't logged by the app; they appear in Supabase Auth logs.
@@ -296,7 +297,7 @@ Status key: **Pass** · **Partial** (works, with a known gap) · **Fail** · **N
 
 | Requirement | Evidence |
 |---|---|
-| Organisation A can't read Organisation B's data | `security.test.ts`: 0 rows from 9 tables, including direct ID lookups; foreign keys refuse cross-tenant references |
+| Organisation A can't read Organisation B's data | `isolation-matrix.test.ts` (1.2.1): three organisations; **every** one of the 48 `organisation_id` tables (found from the schema) has 0 cross-tenant reads for administrators and workers, and 0 rows changed by cross-tenant update or delete. Also `security.test.ts`; foreign keys refuse cross-tenant references |
 | Employees can't read unauthorised participants | `visibility.test.ts`: workers see participants only while allocated; sensitive info only while assigned or accepted |
 | House managers can't reach other houses | `location-scopes.test.ts`, `house-teams.test.ts`, `house-roster.test.ts` (location-scoped permissions) |
 | Users can't change their own role | `roles.test.ts`, `security.test.ts` (role changes only through `assign_member_role`, which checks `users.manage` and protects the last administrator) |

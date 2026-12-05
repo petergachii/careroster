@@ -128,6 +128,18 @@ grants new tables to `anon` by default). Add a test in `tests/db/`.
 
 `shifts.category` is kept and set from the support type, so older code and exports still work.
 
+### Platform support access (0033–0034, version 1.2.1)
+| Object | Purpose |
+|---|---|
+| `notification_type` + `platform_support` | Notifies organisation administrators |
+| `private.platform_support_sessions` | One row per session: organisation, platform admin, scope, reason, minutes, approval, start and expiry, end |
+| `private.support_status(session)` | `active`, `pending_approval` (24 hours at most), `expired`, `ended` |
+| `private.support_session(id, write)`, `private.support_log`, `private.notify_org_admins` | Checks and logging (not executable by API roles) |
+| `platform_support_start`, `platform_support_approve`, `platform_support_end`, `platform_support_sessions` | Lifecycle (support admin and up; approval needs a different superadmin) |
+| `platform_support_view(session, section)` | Read-only sections: overview, members, roles, locations, employees, shifts, documents, audit |
+| `platform_support_assign_role(session, membership, role, reason)` | The one write action (approved write session only) |
+| `organisation_support_sessions(org)`, `organisation_end_support_session(session, reason)` | The organisation's view and control |
+
 ### Platform foundation (0031–0032, version 1.2.0)
 | Object | Purpose |
 |---|---|
