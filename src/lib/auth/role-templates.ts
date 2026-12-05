@@ -53,6 +53,7 @@ export const ROLE_TEMPLATES: RoleTemplate[] = [
       "audit.view",
       "settings.manage",
       "organisation.update",
+      "data.import",
     ],
   },
   {

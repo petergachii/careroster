@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ClipboardCheck, FileBadge, FileText, ListChecks, MapPin, ShieldCheck, Users } from "lucide-react";
+import { ClipboardCheck, DatabaseZap, FileBadge, FileText, ListChecks, MapPin, ShieldCheck, Users } from "lucide-react";
 import { requireOrgSession } from "@/lib/auth/session";
 import { can, canAny, type Permission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -24,6 +24,7 @@ const LINKS: { href: string; label: string; icon: typeof Users; permission: Perm
   { href: "/settings/notes", label: "Progress notes", icon: FileText, permission: ["settings.manage"] },
   { href: "/settings/locations", label: "Locations", icon: MapPin, permission: ["settings.manage"] },
   { href: "/settings/documents", label: "Document categories", icon: FileBadge, permission: ["documents.configure"] },
+  { href: "/settings/migration", label: "Migration Centre", icon: DatabaseZap, permission: ["data.import"] },
   { href: "/settings/platform-access", label: "Platform support access", icon: ShieldCheck, permission: ["audit.view", "users.manage"] },
 ];
 

@@ -10,6 +10,36 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.2.2 — Migration Centre (Release C) (5 Dec 2026)
+**Settings → Migration Centre** brings employees and participants across from another system. Nothing goes straight into live records.
+- **Upload** a CSV or Excel (.xlsx) file, up to 10 MB and 5,000 rows. For a workbook you choose the sheet.
+  - The file is read in the browser and only its cell values are sent. Older .xls files are refused with a clear message.
+  - Excel dates come through as dates. Formulas are never run: the value Excel saved is used.
+  - If a row has more cells than there are headings, extra columns are added ("Column J (no heading)"), so no value is dropped.
+- **Column matching:** each field is matched to a column automatically, and the screen shows how and how confident each match is:
+  - template, exact name, same name ignoring case and punctuation, a common name used by other systems (for example "Surname" for last name), similar words, or email-looking values;
+  - anything under 90% must be ticked as checked before continuing, and the database refuses an unconfirmed mapping too;
+  - columns left out are listed with sample values and have to be acknowledged. They're kept with the import for 30 days and never added to a record.
+- **Templates:** save a mapping by column heading and reuse it for the next export from the same system.
+- **Checking** happens in the database for every row:
+  - Dates are read day first (03/02/2024 is 3 February), ISO, or "5 Mar 2023"; 03/15/2024 is an error, not a guess.
+  - A leading zero dropped by a spreadsheet is restored on phone numbers and postcodes, and flagged.
+  - "Victoria" becomes VIC; NDIS numbers lose their spaces; employment type, status and screening status accept the usual wording.
+  - Each problem is listed by row and field, and the rows that won't be imported download as a CSV (with formulas neutralised) to fix and re-import.
+- **Duplicates are flagged, never merged:**
+  - Same ID or (participants) NDIS number as an existing record or an earlier row: can't be imported.
+  - Same email, phone, or name (participants: name and date of birth): skipped unless a person ticks "Import as a new …". Name matching can be switched off.
+  - IDs are checked again at the moment of import, in case someone added the person meanwhile.
+- **Approve, import and reconcile:** after approval, rows are created in chunks with progress. Each record keeps the import's ID and the old system's ID, and the result is reconciled: records carrying the import's ID must equal rows imported, and every row in the file is accounted for.
+- **Roll back** with a reason: removes only records from that import that nobody has changed or used since. Anything edited, linked to a login, or referenced anywhere else (shifts, documents, qualifications and so on, found from the database's foreign keys) is kept and listed.
+- **Who can do it:** the new **Import data (Migration Centre)** permission, given to Administrators and the Organisation admin template, plus permission to manage employees or participants across the whole organisation. Staged rows are visible only to people with that permission.
+- Imported employees and participants show "Imported from another system (ID …) on …" on their page.
+- No AI is involved: matching runs in the browser on headings and is explained.
+
+Also: toast messages' text colours now meet WCAG contrast (Sonner's defaults were just under 4.5:1).
+
+Migration 0035. Tests: 12 database tests and 15 tests for the CSV, Excel, ZIP and mapping code.
+
 ## 1.2.1 — Platform support access and isolation tests (Release B) (5 Dec 2026)
 **Support access (just in time)**
 - A platform support admin or superadmin can look into **one organisation for a limited time** (15 minutes to 4 hours), with a written reason. Start it from the organisation's page in `/platform`.

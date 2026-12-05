@@ -4,6 +4,8 @@ import { expect, test } from "@playwright/test";
 const PROTECTED = [
   "/platform/support",
   "/settings/platform-access",
+  "/settings/migration",
+  "/settings/migration/new",
   "/platform",
   "/platform/organisations",
   "/platform/admins",
@@ -20,6 +22,12 @@ test.describe("signed-out visitors", () => {
       await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     });
   }
+
+  test("an import's rows can't be downloaded without a session", async ({ request }) => {
+    const res = await request.get("/settings/migration/00000000-0000-0000-0000-000000000000/rows", { maxRedirects: 0 });
+    expect([302, 303, 307, 308]).toContain(res.status());
+    expect(res.headers()["location"]).toContain("/login");
+  });
 
   test("the calendar feed is not readable without a session", async ({ request }) => {
     const res = await request.get("/roster/events?start=2026-01-01&end=2026-01-08", { maxRedirects: 0 });

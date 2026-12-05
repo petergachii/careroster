@@ -50,7 +50,7 @@ export default async function ParticipantPage({ params }: PageProps<"/participan
             {p.archived_at && <StatusBadge tone="neutral">Archived</StatusBadge>}
           </span>
         }
-        description={p.preferred_name ? `Legal name: ${p.first_name} ${p.last_name}` : undefined}
+        description={[p.preferred_name ? `Legal name: ${p.first_name} ${p.last_name}` : null, p.source_batch_id ? `Imported from another system${p.source_reference ? ` (ID ${p.source_reference})` : ""} on ${new Date(p.created_at).toLocaleDateString("en-AU")}` : null].filter(Boolean).join(" · ") || undefined}
         crumbs={[{ label: "Participants", href: "/participants" }, { label: name }]}
         actions={
           canManage && (

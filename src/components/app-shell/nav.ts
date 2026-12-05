@@ -13,7 +13,7 @@ export type NavItem = {
 };
 
 /** Anyone holding one of these can open Settings; each section checks its own. */
-export const SETTINGS_PERMISSIONS: Permission[] = ["organisation.update", "settings.manage", "checklists.manage", "users.manage", "roles.manage", "documents.configure", "audit.view"];
+export const SETTINGS_PERMISSIONS: Permission[] = ["organisation.update", "settings.manage", "checklists.manage", "users.manage", "roles.manage", "documents.configure", "audit.view", "data.import"];
 
 export const CURRENT_STAGE = 5; // Phase 1 = stages 1–4; Phase 2 stage 1 = 5
 

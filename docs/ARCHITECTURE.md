@@ -129,6 +129,7 @@ providers. Isolation rests on four things:
 - Organisation suspension reuses the membership status that every existing check already uses, so no access function had to change.
 - Organisation hierarchy: Administrator = organisation superadmin; `lib/auth/role-templates.ts` seeds new roles through the existing `create_role` and `set_role_permissions`.
 - **Support access (1.2.1):** `/platform/support/[id]?section=…`. A sticky banner (`support-banner.tsx`) shows the organisation, scope and minutes left. Sections are read through `platform_support_view`, never through the organisation's own tables or RLS, so support can't see anything outside the listed sections. Organisations see sessions at `/settings/platform-access`.
+- **Migration Centre (1.2.2):** `/settings/migration`. The browser reads the file (`lib/migration/csv.ts`, `xlsx.ts` on top of `zip.ts`, no dependencies) and suggests a mapping (`mapping.ts`, rules in order with confidence). Server actions pass rows and decisions to the database functions in chunks; checking, duplicates, import, reconciliation and rollback all run in SQL so the rules can't be bypassed. `StepRunner` shows progress from the database's own counts and resumes if the page is reopened.
 - Plan for releases C–J: `docs/PLATFORM_PLAN.md`.
 
 ## 9. Houses (1.1.7)

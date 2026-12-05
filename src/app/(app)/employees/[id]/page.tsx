@@ -68,7 +68,7 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[id
             {name} <StatusBadge value={e.status} />
           </span>
         }
-        description={[e.position, label(e.employment_type)].filter(Boolean).join(" · ")}
+        description={[e.position, label(e.employment_type), e.source_batch_id ? `Imported from another system${e.source_reference ? ` (ID ${e.source_reference})` : ""} on ${new Date(e.created_at).toLocaleDateString("en-AU")}` : null].filter(Boolean).join(" · ")}
         crumbs={[{ label: "Employees", href: "/employees" }, { label: name }]}
         actions={
           (canManage || can(session.active, "documents.view")) && (

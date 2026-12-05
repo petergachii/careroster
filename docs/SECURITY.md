@@ -6,6 +6,13 @@
 > assessment (for example a Privacy Impact Assessment) before you handle real
 > participant data.
 
+## 1.2.2 additions
+- **Migration Centre:** imported data goes through staging (`migration_rows`) and is checked in the database before anything is created. Nothing from a file reaches a live table without a person's approval.
+- **Permission:** every function needs `data.import` and the matching manage permission, unscoped (`private.has_permission_unscoped`), so location-limited managers can't bulk import. Only the person who started an upload can add its rows. The tables have no write grants.
+- **Privacy:** staged rows hold personal information, so they're readable only with `data.import`, never logged, and their cell values are purged 30 days after the import finishes (counts and record IDs stay for rollback). Unmapped columns are never added to records. No outside AI is used; the browser only sends cell values, and the file itself isn't stored.
+- **Integrity:** duplicates are flagged and never merged. Rollback deletes only records it created that are unchanged (`updated_at` equals its value at creation), not linked to a login and not referenced by any foreign key; everything else is kept. Audit entries for imported and rolled-back records carry the reason ("Imported from file.csv (Migration Centre)").
+- **File handling** (`lib/migration/zip.ts`, also for document archives in 1.2.3): entry count, size, total and depth limits checked before reading; compression-ratio and real-output checks against zip bombs; CRC check; absolute and `..` paths refused; encrypted, ZIP64 and unknown methods refused. Downloaded CSVs neutralise cells starting with `=`, `+`, `-` or `@`.
+
 ## 1.2.1 additions
 - **Support sessions:** `private.platform_support_sessions`.
   - Each session belongs to one organisation, one platform admin and one reason, with scope `read` or `write` and 15–240 minutes.

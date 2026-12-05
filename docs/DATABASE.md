@@ -128,6 +128,22 @@ grants new tables to `anon` by default). Add a test in `tests/db/`.
 
 `shifts.category` is kept and set from the support type, so older code and exports still work.
 
+### Migration Centre (0035, version 1.2.2)
+| Object | Purpose |
+|---|---|
+| permission `data.import` | Needed with `employees.manage` or `participants.manage`, held for the whole organisation |
+| `migration_batches` | One import: file, sheet, headings, mapping, options, status, counts, approval, reconciliation, rollback, retention |
+| `migration_rows` | Each row's raw cells, cleaned values, errors, warnings, duplicate flags, decision, created record and its `updated_at` at creation |
+| `migration_templates` | Field → column heading, per organisation and type |
+| `employees` / `participants` + `source_batch_id`, `source_reference` | Where an imported record came from; `source_reference` unique per organisation (case-insensitive) |
+| `migration_create_batch`, `migration_add_rows`, `migration_finish_upload` | Upload (rows in order, ≤1,000 per call, ≤5,000 per import; a repeated chunk is ignored) |
+| `migration_set_mapping`, `migration_validate_chunk`, `migration_finish_validation`, `migration_set_decision` | Mapping and checking (`private.migration_fields`, `private.migration_clean`, `private.import_date`, `private.migration_mark_duplicates`) |
+| `migration_approve`, `migration_import_chunk`, `migration_rollback_chunk`, `migration_cancel` | Import and rollback in chunks; `private.record_in_use(table, id)` finds referencing rows from the foreign keys |
+| `migration_save_template`, `migration_delete_template` | Templates |
+| `private.migration_purge()` (pg_cron, daily) | Clears raw and cleaned cell values 30 days after a batch finishes |
+
+All three tables are readable only with `data.import` (whole organisation) and are changed only through the functions above.
+
 ### Platform support access (0033–0034, version 1.2.1)
 | Object | Purpose |
 |---|---|
