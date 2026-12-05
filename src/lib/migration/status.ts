@@ -37,9 +37,10 @@ export const ROW_STATUS_LABELS: Record<RowStatus, string> = {
 
 export type Batch = {
   id: string;
-  entity: "employees" | "participants";
+  entity: "employees" | "participants" | "employee_documents";
   source_file_name: string;
-  source_kind: "csv" | "xlsx";
+  source_kind: "csv" | "xlsx" | "zip";
+  source_fingerprint: string | null;
   source_sheet: string | null;
   header: string[];
   mapping: Record<string, { column: number; method: string; confidence: number; confirmed: boolean }>;
@@ -68,4 +69,4 @@ export type Batch = {
 };
 
 export const BATCH_COLUMNS =
-  "id, entity, source_file_name, source_kind, source_sheet, header, mapping, options, status, row_count, valid_count, invalid_count, duplicate_count, imported_count, skipped_count, failed_count, rolled_back_count, kept_count, reconciliation, created_by, created_at, validated_at, approved_by, approved_at, imported_at, rolled_back_at, rollback_reason, retain_until, purged_at";
+  "id, entity, source_file_name, source_kind, source_fingerprint, source_sheet, header, mapping, options, status, row_count, valid_count, invalid_count, duplicate_count, imported_count, skipped_count, failed_count, rolled_back_count, kept_count, reconciliation, created_by, created_at, validated_at, approved_by, approved_at, imported_at, rolled_back_at, rollback_reason, retain_until, purged_at";

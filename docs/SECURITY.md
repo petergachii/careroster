@@ -6,6 +6,17 @@
 > assessment (for example a Privacy Impact Assessment) before you handle real
 > participant data.
 
+## 1.2.3 additions
+- **Document archives** are never uploaded whole. The browser reads the directory with `lib/migration/zip.ts`:
+  - limits are checked first (2 GB, 2,000 entries, 6 levels, 200 MB per entry for listing);
+  - zip-bomb ratio and real-output checks, and CRC verification;
+  - unsafe paths are refused, and paths are never used to write anything.
+- **Files are uploaded** by the person's own session into `<org>/<employee>/<uuid>.<ext>`. The existing storage policy decides who may write there, and `x-upsert: false` means a file is never overwritten.
+- **Recording:** `migration_import_document` checks the upload's folder, owner, declared type and size against the archive entry. The server then reads the stored file's first bytes and removes record and file if they aren't a real PDF, PNG or JPG.
+- **Never auto-approved:** imported documents have status `imported` until a reviewer verifies them (`documents.review`, existing rules including required expiry). They don't count as valid for compliance or rostering checks, and no existing document is superseded.
+- **Malware:** no scanner is available; this is stated on each imported document rather than implied.
+- **Grants:** API roles no longer hold TRUNCATE (which bypasses RLS) or, for `anon`, any write privilege, on any table, now or in future (default privileges changed).
+
 ## 1.2.2 additions
 - **Migration Centre:** imported data goes through staging (`migration_rows`) and is checked in the database before anything is created. Nothing from a file reaches a live table without a person's approval.
 - **Permission:** every function needs `data.import` and the matching manage permission, unscoped (`private.has_permission_unscoped`), so location-limited managers can't bulk import. Only the person who started an upload can add its rows. The tables have no write grants.

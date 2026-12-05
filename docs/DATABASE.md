@@ -128,6 +128,22 @@ grants new tables to `anon` by default). Add a test in `tests/db/`.
 
 `shifts.category` is kept and set from the support type, so older code and exports still work.
 
+### Document import (0037–0039, version 1.2.3)
+| Object | Purpose |
+|---|---|
+| `document_status` + `imported`; `migration_entity` + `employee_documents` | Imported – verification required; document batches |
+| `employee_documents.source_batch_id`, `source_path` | Which import a document came from and its path in the archive |
+| `migration_batches.source_fingerprint`, `source_kind` + `zip` | Recognises the same archive if the page is reopened |
+| `migration_create_document_batch(org, file, fingerprint, entries)` | File list in; matching (`private.doc_match_employee`, `doc_match_category`, `doc_evaluate`) |
+| `migration_set_document_row(batch, row, change)` | A person's choice: employee, category, dates, reference, confirm, include/leave out |
+| `migration_import_document(batch, row, path)` | Records one uploaded file as `imported` (checks folder, owner, type, size against the archive entry) |
+| `migration_discard_document`, `migration_fail_document`, `migration_finish_documents` | Content-check failures, upload failures, reconciliation |
+| `migration_rollback_chunk` | Now also removes unverified, unchanged imported documents and returns their file paths |
+| `review_employee_document`, `document_compliance` | `imported` can be approved (verified) or rejected; counts as awaiting review |
+| storage policy "remove rolled-back imports" (`private.can_remove_import_file`) | People who can import may delete files of rolled-back or failed import rows |
+| `migration_set_mapping`, `migration_import_chunk` | Now guards: refuse document batches (the spreadsheet versions moved to `private.*_rows`) |
+| 0039 | API roles lose TRUNCATE/REFERENCES/TRIGGER on all tables; `anon` loses INSERT/UPDATE/DELETE; same for future tables |
+
 ### Migration Centre (0035–0036, version 1.2.2)
 | Object | Purpose |
 |---|---|

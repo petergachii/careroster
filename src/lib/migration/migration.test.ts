@@ -156,3 +156,21 @@ describe("mapping suggestions", () => {
     expect(wordSimilarity("Favourite colour", "first name")).toBe(0);
   });
 });
+
+describe("document archives", () => {
+  it("lists files with their sizes and checksums, keeps unsafe ones flagged, and reads a manifest", async () => {
+    const { readArchive, manifestColumns } = await import("./archive");
+    const zip = makeZip([
+      { name: "manifest.csv", data: "File,Employee ID,Document type,Expiry date\nJane Smith/cpr.pdf,EMP001,CPR certificate,1/2/2027\n" },
+      { name: "Jane Smith/", store: true },
+      { name: "Jane Smith/cpr.pdf", data: "%PDF-1.7 test" },
+      { name: "../escape.pdf", data: "%PDF-1.7" },
+    ]);
+    const a = await readArchive(blob(zip));
+    expect(a.manifestName).toBe("manifest.csv");
+    expect(a.entries.map((e) => [e.path, e.problem])).toEqual([["Jane Smith/cpr.pdf", null], ["../escape.pdf", "unsafe_path"]]);
+    expect(a.entries[0].manifest).toEqual({ employee: "EMP001", category: "CPR certificate", issued_on: undefined, expires_on: "1/2/2027", reference_number: undefined });
+    expect(a.fingerprint).toMatch(/^\d+:4:[0-9a-f]+$/);
+    expect(manifestColumns(["Name", "Expiry"])).toBeNull();
+  });
+});

@@ -99,5 +99,5 @@ They are created through the existing `create_role` and `set_role_permissions`, 
 | Suspension of the only organisation | Platform admins are separate from organisation membership, so the platform remains reachable |
 | MFA availability | TOTP is part of Supabase Auth on every plan. If the project has it switched off, platform pages explain that and the database still refuses access without AAL2 |
 | Xero costs and permissions | Operator decision before Release F; nothing is assumed |
-| Malware scanning | Operator decision before Release D; imported files stay unverified until then |
+| Malware scanning | **Decided for Release D (1.2.3): no scanner.** There is no free, reliable scanner that runs on Vercel functions. Imported files are type-checked by content, size-limited, held as "Imported – verification required" and labelled as not scanned. Adding one (for example ClamAV on a separate worker, or a paid scanning API) remains an operator decision and cost |
 | Imported historical data under the Privacy Act | Import keeps the source and original dates, and imports only mapped fields; unmapped columns are kept in staging for the batch's retention period, then purged |

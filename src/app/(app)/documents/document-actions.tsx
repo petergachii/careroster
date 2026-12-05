@@ -93,7 +93,7 @@ function ReasonDialog({
 
 export function ReviewActions({ doc, replacementWaiting }: { doc: Doc; replacementWaiting: boolean }) {
   const [pending, start] = useTransition();
-  if (doc.status === "submitted" || doc.status === "under_review") {
+  if (doc.status === "submitted" || doc.status === "under_review" || doc.status === "imported") {
     return (
       <>
         {doc.status === "submitted" && (
@@ -107,12 +107,16 @@ export function ReviewActions({ doc, replacementWaiting }: { doc: Doc; replaceme
           required={false}
           trigger={
             <Button size="sm">
-              <Check /> Approve
+              <Check /> {doc.status === "imported" ? "Verify" : "Approve"}
             </Button>
           }
-          title={`Approve ${doc.file_name}?`}
-          description="Check the details match the document, including the expiry date."
-          confirmLabel="Approve"
+          title={doc.status === "imported" ? `Verify ${doc.file_name}?` : `Approve ${doc.file_name}?`}
+          description={
+            doc.status === "imported"
+              ? "This document came from another system. Approve it only if it's the right person and category and the details, including the expiry date, match the document."
+              : "Check the details match the document, including the expiry date."
+          }
+          confirmLabel={doc.status === "imported" ? "Verify and approve" : "Approve"}
         />
         <ReasonDialog
           doc={doc}

@@ -25,6 +25,7 @@ const EVENT_LABELS: Record<string, string> = {
   replacement_requested: "Replacement requested",
   superseded: "Superseded",
   details_changed: "Details changed",
+  imported: "Imported",
 };
 
 export type WorkspaceAccess = {
@@ -140,11 +141,18 @@ export function DocumentsWorkspace({
                             .join(" · ")}
                         </span>
                         <span className="text-muted-foreground">
-                          Uploaded by {who(d.uploaded_by)} on {formatDateTime(d.uploaded_at, timezone)}
+                          {d.source_path ? "Imported" : "Uploaded"} by {who(d.uploaded_by)} on {formatDateTime(d.uploaded_at, timezone)}
                         </span>
                       </div>
                       <StatusBadge tone={STATUS_TONES[st]}>{STATUS_LABELS[st]}</StatusBadge>
                     </div>
+                    {d.source_path && (
+                      <p className="text-muted-foreground">
+                        From another system: <span className="break-all">{d.source_path}</span>.{" "}
+                        {d.status === "imported" &&
+                          "Check it's the right person, category and dates before verifying. It hasn't been scanned for malware; its file type was checked."}
+                      </p>
+                    )}
                     {d.notes && <p className="whitespace-pre-wrap text-muted-foreground">{d.notes}</p>}
                     {d.review_reason && ["rejected", "approved"].includes(d.status) && (
                       <p className={d.status === "rejected" ? "text-destructive" : "text-muted-foreground"}>

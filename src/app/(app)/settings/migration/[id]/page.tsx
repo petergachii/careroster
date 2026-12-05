@@ -18,6 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { MappingEditor } from "./mapping-editor";
 import { ApproveImport, CancelImport, DecisionToggle, RollbackImport } from "./review-actions";
 import { StepRunner } from "./step-runner";
+import { DocumentBatch } from "./document-batch";
 
 export const metadata: Metadata = { title: "Import" };
 
@@ -46,8 +47,9 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: "ba
   );
 }
 
-export default async function ImportPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ImportPage({ params, searchParams }: PageProps<"/settings/migration/[id]">) {
   const { id } = await params;
+  const sp = await searchParams;
   if (!z.uuid().safeParse(id).success) notFound();
   const session = await requireOrgSession();
   if (!can(session.active, "data.import")) redirect("/settings");
@@ -56,9 +58,29 @@ export default async function ImportPage({ params }: { params: Promise<{ id: str
   const { data } = await supabase.from("migration_batches").select(BATCH_COLUMNS).eq("id", id).eq("organisation_id", organisationId).maybeSingle();
   if (!data) notFound();
   const b = data as unknown as Batch;
+  const when = (v: string | null) => (v ? new Date(v).toLocaleString("en-AU", { timeZone: timezone, dateStyle: "medium", timeStyle: "short" }) : "—");
+
+  if (b.entity === "employee_documents") {
+    const show = typeof sp.show === "string" ? sp.show : "";
+    const page = Math.max(0, Math.min(100, Number(typeof sp.page === "string" ? sp.page : 0) || 0));
+    return (
+      <>
+        <PageHeader
+          title={b.source_file_name}
+          description={`Employee documents · ${b.row_count.toLocaleString("en-AU")} files · started ${when(b.created_at)}`}
+          crumbs={[{ label: "Settings", href: "/settings" }, { label: "Migration Centre", href: "/settings/migration" }, { label: b.source_file_name }]}
+          actions={<Badge variant={b.status === "imported" ? "default" : "secondary"}>{BATCH_STATUS_LABELS[b.status]}</Badge>}
+        />
+        {b.status === "cancelled" ? (
+          <p className="text-sm">This import was cancelled. No documents were added.</p>
+        ) : (
+          <DocumentBatch b={b} organisationId={organisationId} timezone={timezone} view={show} page={page} />
+        )}
+      </>
+    );
+  }
   const entity = b.entity as MigrationEntity;
   const labels = ENTITY_LABELS[entity];
-  const when = (v: string | null) => (v ? new Date(v).toLocaleString("en-AU", { timeZone: timezone, dateStyle: "medium", timeStyle: "short" }) : "—");
   const recordHref = (rid: string) => `/${entity}/${rid}`;
 
   const needsMapping = b.status === "mapping";

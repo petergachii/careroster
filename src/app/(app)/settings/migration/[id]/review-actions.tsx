@@ -36,19 +36,26 @@ export function DecisionToggle({ batchId, row, decision, label }: { batchId: str
   );
 }
 
-export function ApproveImport({ batchId, count, total, label }: { batchId: string; count: number; total: number; label: string }) {
+export function ApproveImport({ batchId, count, total, label, documents = false }: { batchId: string; count: number; total: number; label: string; documents?: boolean }) {
+  const router = useRouter();
   const [running, setRunning] = useState(false);
-  if (running) return <StepRunner batchId={batchId} kind="import" total={total} label="Importing" />;
+  if (running && !documents) return <StepRunner batchId={batchId} kind="import" total={total} label="Importing" />;
   return (
     <ConfirmDialog
       trigger={<Button className="min-h-11 sm:min-h-9">Approve and import {count.toLocaleString("en-AU")} {label}</Button>}
       title={`Import ${count.toLocaleString("en-AU")} ${label}?`}
-      description="Each record is created with a link to this import, so it can be rolled back later. Rows with errors and skipped duplicates aren't imported."
+      description={
+        documents
+          ? "Next, the approved files are uploaded from your computer, checked, and added as Imported – verification required. The import can be rolled back until they're verified."
+          : "Each record is created with a link to this import, so it can be rolled back later. Rows with errors and skipped duplicates aren't imported."
+      }
       confirmLabel="Approve and import"
       onConfirm={async () => {
         const r = await approveBatch(batchId);
-        if (r.ok) setRunning(true);
-        else toast.error(r.error ?? "Couldn't approve the import");
+        if (!r.ok) return void toast.error(r.error ?? "Couldn't approve the import");
+        // Documents are uploaded by the page's uploader; spreadsheets import here.
+        if (documents) router.refresh();
+        else setRunning(true);
       }}
     />
   );

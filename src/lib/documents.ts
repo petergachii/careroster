@@ -12,7 +12,7 @@ export const DOCUMENT_TYPES = {
 export type DocumentMime = keyof typeof DOCUMENT_TYPES;
 export const DOCUMENT_ACCEPT = ".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg";
 
-export type DocumentStatus = "draft" | "submitted" | "under_review" | "approved" | "rejected" | "superseded";
+export type DocumentStatus = "draft" | "submitted" | "under_review" | "imported" | "approved" | "rejected" | "superseded";
 export type ExpiryRule = "required" | "optional" | "none";
 
 export type DocumentCategory = {
@@ -56,6 +56,9 @@ export type EmployeeDocument = {
   replacement_requested_at: string | null;
   replacement_reason: string | null;
   superseded_at: string | null;
+  /** Set for documents brought in by a bulk import (1.2.3): the path inside the archive. */
+  source_path?: string | null;
+  source_batch_id?: string | null;
 };
 
 /** What a document means today: stored status, with expiry applied to approved ones. */
@@ -81,6 +84,7 @@ export const STATUS_LABELS: Record<EffectiveStatus, string> = {
   draft: "Draft",
   submitted: "Submitted",
   under_review: "Under review",
+  imported: "Imported – verification required",
   valid: "Approved",
   expiring: "Expires soon",
   expired: "Expired",
@@ -92,6 +96,7 @@ export const STATUS_TONES: Record<EffectiveStatus, "neutral" | "info" | "success
   draft: "neutral",
   submitted: "info",
   under_review: "info",
+  imported: "warning",
   valid: "success",
   expiring: "warning",
   expired: "danger",
@@ -100,7 +105,7 @@ export const STATUS_TONES: Record<EffectiveStatus, "neutral" | "info" | "success
 };
 
 /** Statuses that count as holding the document (it is on file or on its way). */
-const HOLDS: EffectiveStatus[] = ["submitted", "under_review", "valid", "expiring"];
+const HOLDS: EffectiveStatus[] = ["submitted", "under_review", "imported", "valid", "expiring"];
 
 /** Required, active categories the employee has nothing current for. */
 export function missingCategories(categories: DocumentCategory[], docs: EmployeeDocument[], today: string) {
@@ -146,7 +151,7 @@ export function formatBytes(n: number) {
 
 // ------------------------------------------------------------------ dashboard (1.1.6)
 
-export type ComplianceState = "valid" | "expiring" | "expired" | "submitted" | "under_review" | "rejected" | "missing";
+export type ComplianceState = "valid" | "expiring" | "expired" | "submitted" | "under_review" | "imported" | "rejected" | "missing";
 export type ComplianceRow = {
   employee_id: string;
   employee_name: string;
@@ -169,6 +174,7 @@ export const COMPLIANCE_LABELS: Record<ComplianceState, string> = {
   expired: "Expired",
   submitted: "Awaiting review",
   under_review: "Under review",
+  imported: "Imported – verification required",
   rejected: "Rejected",
   missing: "Missing",
 };
@@ -178,10 +184,11 @@ export const COMPLIANCE_TONES: Record<ComplianceState, "neutral" | "info" | "suc
   expired: "danger",
   submitted: "info",
   under_review: "info",
+  imported: "warning",
   rejected: "danger",
   missing: "danger",
 };
-/** "review" groups submitted and under review. */
+/** "review" groups submitted, under review and imported (awaiting verification). */
 export const STATUS_FILTERS = ["valid", "expiring", "expired", "review", "rejected", "missing"] as const;
 export const PERIOD_FILTERS = ["expired", "30", "60", "90"] as const;
 
@@ -191,7 +198,7 @@ export function filterCompliance(rows: ComplianceRow[], f: ComplianceFilters): C
     if (f.category && r.category_id !== f.category) return false;
     if (f.location && !r.location_ids.includes(f.location)) return false;
     if (f.status) {
-      if (f.status === "review" ? !["submitted", "under_review"].includes(r.state) : r.state !== f.status) return false;
+      if (f.status === "review" ? !["submitted", "under_review", "imported"].includes(r.state) : r.state !== f.status) return false;
     }
     if (f.period) {
       if (f.period === "expired") {
@@ -211,13 +218,13 @@ export function summariseCompliance(rows: ComplianceRow[]) {
     valid: n((r) => r.state === "valid"),
     expiring: n((r) => r.state === "expiring"),
     expired: n((r) => r.state === "expired"),
-    review: n((r) => r.state === "submitted" || r.state === "under_review"),
+    review: n((r) => r.state === "submitted" || r.state === "under_review" || r.state === "imported"),
     missing: n((r) => r.state === "missing"),
     rejected: n((r) => r.state === "rejected"),
   };
 }
 
-const PRIORITY: Record<ComplianceState, number> = { expired: 0, missing: 1, rejected: 2, expiring: 3, submitted: 4, under_review: 4, valid: 5 };
+const PRIORITY: Record<ComplianceState, number> = { expired: 0, missing: 1, rejected: 2, expiring: 3, submitted: 4, under_review: 4, imported: 4, valid: 5 };
 /** Most urgent first, then soonest expiry, then name. */
 export function sortCompliance(rows: ComplianceRow[]) {
   return [...rows].sort(

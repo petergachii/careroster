@@ -8,9 +8,13 @@
 export const MIGRATION_ENTITIES = ["employees", "participants"] as const;
 export type MigrationEntity = (typeof MIGRATION_ENTITIES)[number];
 
-export const ENTITY_LABELS: Record<MigrationEntity, { plural: string; singular: string }> = {
+/** Every kind of import, including document archives (which have no column mapping). */
+export type BatchEntity = MigrationEntity | "employee_documents";
+
+export const ENTITY_LABELS: Record<BatchEntity, { plural: string; singular: string }> = {
   employees: { plural: "Employees", singular: "employee" },
   participants: { plural: "Participants", singular: "participant" },
+  employee_documents: { plural: "Employee documents", singular: "document" },
 };
 
 export type FieldDef = {

@@ -6,6 +6,7 @@ const PROTECTED = [
   "/settings/platform-access",
   "/settings/migration",
   "/settings/migration/new",
+  "/settings/migration/documents",
   "/platform",
   "/platform/organisations",
   "/platform/admins",

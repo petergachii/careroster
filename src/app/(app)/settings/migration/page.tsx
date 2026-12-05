@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { DatabaseZap, Plus } from "lucide-react";
+import { DatabaseZap, FileArchive, Plus } from "lucide-react";
 import { requireOrgSession } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -40,18 +40,25 @@ export default async function MigrationCentrePage() {
     <>
       <PageHeader
         title="Migration Centre"
-        description="Bring employees and participants across from another system using a CSV or Excel export. Every file is checked and shown to you before anything is created, and an import can be rolled back."
+        description="Bring employees, participants and employee documents across from another system: spreadsheets as CSV or Excel, documents as a ZIP. Every file is checked and shown to you before anything is created, and an import can be rolled back."
         crumbs={[{ label: "Settings", href: "/settings" }, { label: "Migration Centre" }]}
         actions={
-          <Button asChild>
-            <Link href="/settings/migration/new">
-              <Plus aria-hidden /> New import
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild>
+              <Link href="/settings/migration/new">
+                <Plus aria-hidden /> Import a spreadsheet
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/settings/migration/documents">
+                <FileArchive aria-hidden /> Import documents (ZIP)
+              </Link>
+            </Button>
+          </div>
         }
       />
       {list.length === 0 ? (
-        <EmptyState icon={DatabaseZap} title="No imports yet" description="Start with an export of your employees or participants from your previous system." />
+        <EmptyState icon={DatabaseZap} title="No imports yet" description="Start with an export of your employees or participants, then their documents." />
       ) : (
         <Card>
           <CardHeader>

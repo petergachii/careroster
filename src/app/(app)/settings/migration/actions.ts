@@ -121,11 +121,15 @@ export async function runStep(batchId: string, kind: StepKind, cursor: number, r
   }
   const { data, error } = await supabase.rpc("migration_rollback_chunk", { p_batch: batchId, p_reason: reason ?? "", p_limit: 200 });
   if (error) return { error: dbErrorMessage(error, "Couldn't roll back.") };
-  const r = data as { done: boolean; remaining?: number };
+  const r = data as { done: boolean; remaining?: number; paths?: string[] };
+  // Document imports: the files of removed documents are deleted too (the
+  // storage policy allows it only for rolled-back import files).
+  if (r.paths?.length) await supabase.storage.from("employee-documents").remove(r.paths);
   if (r.done) {
     revalidatePath("/settings/migration");
     revalidatePath("/employees");
     revalidatePath("/participants");
+    revalidatePath("/documents");
   }
   return { ok: true, done: r.done, remaining: r.remaining };
 }

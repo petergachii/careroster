@@ -10,6 +10,34 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.2.3 — Bulk employee document import (Release D) (5 Dec 2026)
+**Migration Centre → Import documents (ZIP)** brings certificates, checks and other employee documents across from another system in one archive.
+- **The archive stays on your computer.** The browser reads its file list; only the list is sent first, and later only the files you approve are uploaded, one at a time, straight into each employee's private folder with your own session.
+- **Safe reading** (the defensive ZIP reader from 1.2.2):
+  - limits are checked before anything is read: 2 GB, 2,000 files and 6 folder levels;
+  - a file compressed more than 100:1 is flagged as a possible zip bomb, and reading stops if a file comes out larger than the archive says;
+  - every file's checksum is verified;
+  - absolute paths and `..` are refused (paths are only ever labels), and password-protected, ZIP64 or unusually compressed files are refused rather than guessed at.
+- **Matching:** each file is matched to an employee by folder or file name: the old system's employee ID, email or full name (either order). A category is matched by its name or the words in the path. A `manifest.csv` (File, Employee, Category, Issued, Expiry, Reference) is used instead when present.
+  - Every suggestion says how it was found. Anything uncertain (a name found inside a file name, a category matched on some words, two employees with the same name) needs you to confirm or choose.
+  - Review in pages with filters. Set the category or confirm suggestions for many files at once, set dates, or leave a file out.
+- **Not imported, with the reason shown:** system files (`__MACOSX`, `.DS_Store`), other file types, empty files, files over 10 MB, unsafe paths and possible zip bombs. The same file twice for one employee, or a file already on their documents, is flagged as a duplicate and left out unless you include it.
+- **Upload:**
+  - Three files at a time, with real progress and a pause button.
+  - Each file is checked to really be a PDF, PNG or JPG before upload (by its content, not its name), then again on the server after upload. A file that fails is removed and listed.
+  - If the page is reloaded, it asks for the same archive and checks it's the same one.
+- **Imported – verification required:** imported documents never count as approved. They show where they came from ("From another system: Jane Smith/First aid.pdf") and that they weren't scanned for malware. A reviewer **verifies** (approves) or rejects each one, with the usual expiry rules. On the Document expiry page they appear under "Awaiting review", not as missing and not as valid. No existing document is replaced.
+- **Reconciliation and rollback:**
+  - Documents carrying the import's ID must equal the files imported, and every file in the archive is accounted for.
+  - Rollback removes unverified, unchanged imports and deletes their files. Anything verified, changed or replaced is kept and listed.
+- **Who can do it:** Import data plus Upload for employees, both for the whole organisation.
+
+**Security hardening:** Supabase's default table privileges had given the API roles TRUNCATE on every table and, for signed-out visitors, write privileges on later tables. RLS already blocked the writes, and the API never issues TRUNCATE, but those privileges are now removed from all tables and from the defaults for future tables.
+
+**Malware scanning:** none is available to this deployment (see `docs/PLATFORM_PLAN.md`). Files are type-checked by content and size-limited, imported files are held as unverified, and the screen says they weren't scanned.
+
+Migrations 0037 (enum values), 0038 (document import) and 0039 (table privileges). Tests: 12 database tests and an archive/manifest test.
+
 ## 1.2.2 — Migration Centre (Release C) (5 Dec 2026)
 **Settings → Migration Centre** brings employees and participants across from another system. Nothing goes straight into live records.
 - **Upload** a CSV or Excel (.xlsx) file, up to 10 MB and 5,000 rows. For a workbook you choose the sheet.
