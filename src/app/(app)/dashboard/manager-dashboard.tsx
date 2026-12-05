@@ -1,9 +1,6 @@
 import {
-  FileText,
   Ban,
-  CalendarClock,
   CalendarDays,
-  TriangleAlert,
   UserRound,
   Users,
 } from "lucide-react";
@@ -22,8 +19,11 @@ import {
   upcomingConflicts,
   workforceToday,
 } from "./data";
+import { summariseCompliance, type ComplianceRow } from "@/lib/documents";
+import { createClient } from "@/lib/supabase/server";
 import {
   ActivityPanel,
+  NeedsAttention,
   ConflictsPanel,
   Panel,
   ShiftList,
@@ -56,6 +56,7 @@ export async function ManagerDashboard({
   const seeNotes = can(holder, "notes.view_all");
   const seeAudit = can(holder, "audit.view");
   const seeWorkforce = seeEmployees && can(holder, "availability.view_all");
+  const seeDocuments = can(holder, "documents.view");
   const now = new Date();
   const today = localDay(timezone);
   const in7 = localDay(timezone, 7).start;
@@ -115,13 +116,18 @@ export async function ManagerDashboard({
       : Promise.resolve(null),
     seeAudit ? recentActivity(orgId) : Promise.resolve([]),
   ]);
-  const [workforce, onShift, exceptions, notesWaiting] = await Promise.all([
+  const [workforce, onShift, exceptions, notesWaiting, documents] = await Promise.all([
     seeWorkforce
       ? workforceToday(orgId, timezone, todays)
       : Promise.resolve(null),
     seeAttendance ? onShiftNow(orgId) : Promise.resolve(null),
     seeAttendance ? openAttendanceExceptions(orgId) : Promise.resolve(null),
     seeNotes ? notesAwaiting(orgId) : Promise.resolve(null),
+    seeDocuments
+      ? createClient()
+          .then((s) => s.rpc("document_compliance", { p_org: orgId }))
+          .then(({ data }) => summariseCompliance((data ?? []) as ComplianceRow[]))
+      : Promise.resolve(null),
   ]);
   const todayUnfilled = todays.filter((s) => s.filled < s.required).length;
 
@@ -137,63 +143,40 @@ export async function ManagerDashboard({
             menu to open the areas you work in.
           </p>
         )}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <NeedsAttention
+        items={[
+          ...(roster
+            ? [
+                { key: "today", label: "Shifts today still need workers", count: todayUnfilled, href: `/roster?date=${today.date}`, tone: "danger" as const },
+                { key: "unfilled", label: "Shifts in the next 14 days need workers", count: unfilled.length - todayUnfilled, href: "/roster", tone: "warning" as const },
+              ]
+            : []),
+          ...(exceptions ? [{ key: "attendance", label: "Attendance exceptions to resolve", count: exceptions.total, href: "#attendance-exceptions", tone: "danger" as const }] : []),
+          ...(documents
+            ? [
+                { key: "docs-expired", label: "Documents expired", count: documents.expired, href: "/documents?status=expired", tone: "danger" as const },
+                { key: "docs-missing", label: "Required documents missing", count: documents.missing, href: "/documents?status=missing", tone: "danger" as const },
+                { key: "docs-review", label: "Documents awaiting review", count: documents.review, href: "/documents?status=review", tone: "warning" as const },
+                { key: "docs-expiring", label: "Documents expiring soon", count: documents.expiring, href: "/documents?status=expiring", tone: "warning" as const },
+              ]
+            : []),
+          ...(notesWaiting !== null ? [{ key: "notes", label: "Progress notes awaiting review", count: notesWaiting, href: "/notes", tone: "warning" as const }] : []),
+          ...(roster && !isAdmin ? [{ key: "conflicts", label: "Scheduling conflicts to review", count: conflicts.length, href: "#conflicts", tone: "warning" as const }] : []),
+        ]}
+      />
+
+      <section aria-label="Overview" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {totals && seeParticipants && (
-          <Stat
-            label="Active participants"
-            value={totals.participants}
-            icon={UserRound}
-            href="/participants"
-          />
+          <Stat label="Active participants" value={totals.participants} icon={UserRound} href="/participants" />
         )}
-        {totals && seeEmployees && (
-          <Stat
-            label="Active employees"
-            value={totals.employees}
-            icon={Users}
-            href="/employees"
-          />
-        )}
+        {totals && seeEmployees && <Stat label="Active employees" value={totals.employees} icon={Users} href="/employees" />}
         {roster && (
           <>
-            <Stat
-              label="Shifts today"
-              value={todays.length}
-              icon={CalendarDays}
-              href={`/roster?date=${today.date}`}
-            />
-            <Stat
-              label="Need workers (14 days)"
-              value={unfilled.length}
-              icon={TriangleAlert}
-              tone="warning"
-              href="/roster"
-            />
-            <Stat
-              label="Cancelled (7 days)"
-              value={cancelled.length}
-              icon={Ban}
-            />
+            <Stat label="Shifts today" value={todays.length} icon={CalendarDays} href={`/roster?date=${today.date}`} />
+            <Stat label="Cancelled (7 days)" value={cancelled.length} icon={Ban} />
           </>
         )}
-        {notesWaiting !== null && (
-          <Stat
-            label="Notes awaiting review"
-            value={notesWaiting}
-            icon={FileText}
-            tone="warning"
-            href="/notes"
-          />
-        )}
-        {roster && !isAdmin && (
-          <Stat
-            label="Conflicts to review"
-            value={conflicts.length}
-            icon={CalendarClock}
-            tone="danger"
-          />
-        )}
-      </div>
+      </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
         {roster && (
@@ -266,6 +249,7 @@ export async function ManagerDashboard({
         )}
         {exceptions && (
           <Panel
+            id="attendance-exceptions"
             title={`Attendance exceptions (${exceptions.total} open)`}
             description="Late, early, missed clock-ins and outs, no-shows, cancellations"
           >
@@ -300,6 +284,7 @@ export async function ManagerDashboard({
         )}
         {roster && (
           <Panel
+            id="conflicts"
             title="Upcoming scheduling conflicts"
             description="Allocated workers whose situation has changed, e.g. approved leave"
           >

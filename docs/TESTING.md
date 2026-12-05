@@ -32,6 +32,16 @@ Policies were mutation-checked: weakening a policy or helper (e.g. `using (true)
 
 Before migration 0011, the worker's unfiltered read evaluated the access function once per row of every tenant's shifts. Policies now compute the caller's organisations and allocated shifts once per statement. PGlite is slower than a real Supabase instance; the point is that cost no longer grows with other tenants' data.
 
+## Upload and security checks (1.1.9)
+- `src/lib/upload.test.ts`: progress percentage only when measurable, storage error messages, and renamed-file detection.
+- `src/lib/security-headers.test.ts`: the CSP directives and other headers.
+- `tests/db/rate-limits.test.ts`: limits, windows, input validation, security log, and no API access to the counters.
+- `e2e/public.spec.ts`: headers on 3 routes, and no CSP violations on the sign-in page (desktop and mobile).
+- Done by hand for this release with Playwright against a local production build and a Supabase stand-in. These need the stand-in, so they're not in CI:
+  - axe-core on 15 signed-in pages at 1440, 820 and 390 px;
+  - the throttled upload journey (750 KB/s: progress shown within 59 ms, 3 MB transferred in about 4.2 s);
+  - the retry path.
+
 ## Not yet automated
 - Signed-in journeys (dashboards, roster, allocation, accepting an offer) in a browser — written, waiting for a staging Supabase project.
 - Realtime notification delivery (Supabase Realtime can't run in PGlite).

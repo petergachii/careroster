@@ -229,7 +229,7 @@ export function ShiftForm({
         <legend className="mb-1 text-sm font-semibold">Participants</legend>
         {participants.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No active participants yet. <Link href="/participants/new" className="text-primary hover:underline">Add one</Link>.
+            No active participants yet. <Link href="/participants/new" className="text-primary underline underline-offset-2">Add one</Link>.
           </p>
         ) : (
           <>

@@ -101,3 +101,30 @@ test.describe("accessibility and layout", () => {
     await expect(page.getByLabel("Password")).toBeFocused();
   });
 });
+
+test.describe("security headers (1.1.9)", () => {
+  for (const path of ["/login", "/signup", "/dashboard"]) {
+    test(`${path} is sent with protective headers`, async ({ request }) => {
+      const res = await request.get(path, { maxRedirects: 0 });
+      const h = res.headers();
+      expect(h["x-frame-options"]).toBe("DENY");
+      expect(h["x-content-type-options"]).toBe("nosniff");
+      expect(h["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+      expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
+      expect(h["content-security-policy"]).toContain("object-src 'none'");
+      expect(h["content-security-policy"]).toContain("form-action 'self'");
+      expect(h["x-powered-by"]).toBeUndefined();
+    });
+  }
+
+  test("the sign-in page runs without Content-Security-Policy violations", async ({ page }) => {
+    const violations: string[] = [];
+    page.on("console", (m) => {
+      if (/Content Security Policy|Refused to/i.test(m.text())) violations.push(m.text());
+    });
+    await page.goto("/login");
+    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(violations).toEqual([]);
+  });
+});

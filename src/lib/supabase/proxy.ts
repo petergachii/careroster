@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/env";
+import { sessionCookieOptions } from "./cookie-options";
 
 /** Paths reachable without signing in. */
 const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth", "/invite"];
@@ -28,6 +29,7 @@ export async function updateSession(request: NextRequest) {
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) return response;
 
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    cookieOptions: sessionCookieOptions,
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (toSet, headers) => {

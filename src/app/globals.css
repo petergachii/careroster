@@ -24,7 +24,8 @@
   --muted-foreground: oklch(0.5 0.02 230);
   --accent: oklch(0.95 0.015 190);
   --accent-foreground: oklch(0.3 0.05 210);
-  --destructive: oklch(0.55 0.2 27);
+  /* 0.5 lightness keeps red text above 4.5:1 on its own light tint (WCAG AA). */
+  --destructive: oklch(0.5 0.2 27);
   --success: oklch(0.52 0.12 155);
   --warning: oklch(0.7 0.14 70);
   --border: oklch(0.91 0.008 95);
@@ -35,16 +36,16 @@
   --sidebar-muted: oklch(0.72 0.03 205);
   --sidebar-accent: oklch(0.32 0.05 210);
 
-  /* Shift status colours */
-  --status-draft: oklch(0.7 0.01 230);
-  --status-open: oklch(0.7 0.14 70);
-  --status-offered: oklch(0.65 0.13 290);
-  --status-assigned: oklch(0.6 0.1 230);
-  --status-accepted: oklch(0.55 0.12 155);
-  --status-declined: oklch(0.6 0.18 30);
-  --status-in-progress: oklch(0.55 0.09 200);
-  --status-completed: oklch(0.45 0.03 230);
-  --status-cancelled: oklch(0.6 0.02 30);
+  /* Shift status colours: dark enough for white text at 4.5:1 or better (WCAG AA). */
+  --status-draft: oklch(0.5 0.015 230);
+  --status-open: oklch(0.5 0.11 60);
+  --status-offered: oklch(0.48 0.13 290);
+  --status-assigned: oklch(0.48 0.1 240);
+  --status-accepted: oklch(0.47 0.11 155);
+  --status-declined: oklch(0.5 0.17 30);
+  --status-in-progress: oklch(0.47 0.08 200);
+  --status-completed: oklch(0.42 0.03 230);
+  --status-cancelled: oklch(0.5 0.02 30);
 }
 
 @theme inline {
@@ -86,5 +87,40 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* Keyboard focus is always visible, even on custom controls. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+  /* Sideways-scrolling strips (calendars, wide tables) don't drag the whole page. */
+  .overflow-x-auto {
+    overscroll-behavior-x: contain;
+  }
+}
+
+/* Brief "it worked" pulse for confirmations (skipped when motion is reduced). */
+@keyframes confirm-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--success) 45%, transparent); }
+  100% { box-shadow: 0 0 0 10px color-mix(in oklch, var(--success) 0%, transparent); }
+}
+
+/* Upload progress bar in the theme colours. */
+progress.upload-progress {
+  appearance: none;
+  border: none;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: var(--muted);
+}
+progress.upload-progress::-webkit-progress-bar { background: var(--muted); border-radius: 9999px; }
+progress.upload-progress::-webkit-progress-value { background: var(--primary); border-radius: 9999px; transition: width 150ms linear; }
+progress.upload-progress::-moz-progress-bar { background: var(--primary); border-radius: 9999px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

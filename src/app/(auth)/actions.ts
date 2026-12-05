@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { siteUrl } from "@/lib/site-url";
+import { checkRateLimit, waitMessage } from "@/lib/rate-limit";
 import {
   forgotPasswordSchema,
   resetPasswordSchema,
@@ -26,6 +27,9 @@ export async function signIn(_: FormState, formData: FormData): Promise<FormStat
   const email = String(formData.get("email") ?? "");
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values: { email } };
 
+  const wait = await checkRateLimit("sign_in", parsed.data.email);
+  if (wait > 0) return { error: waitMessage(wait), values: { email } };
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) {
@@ -43,6 +47,9 @@ export async function signUp(_: FormState, formData: FormData): Promise<FormStat
   const parsed = signUpSchema.safeParse(Object.fromEntries(formData));
   const values = { email: String(formData.get("email") ?? ""), full_name: String(formData.get("full_name") ?? "") };
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
+
+  const wait = await checkRateLimit("sign_up");
+  if (wait > 0) return { error: waitMessage(wait), values };
 
   // After confirming their email, new users continue to onboarding, or back to an invitation.
   const next = safeNextPath(formData.get("next"), "/onboarding");
@@ -71,6 +78,9 @@ export async function signUp(_: FormState, formData: FormData): Promise<FormStat
 export async function requestPasswordReset(_: FormState, formData: FormData): Promise<FormState> {
   const parsed = forgotPasswordSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
+
+  const wait = await checkRateLimit("password_reset", parsed.data.email);
+  if (wait > 0) return { error: waitMessage(wait) };
 
   const supabase = await createClient();
   await supabase.auth.resetPasswordForEmail(parsed.data.email, {

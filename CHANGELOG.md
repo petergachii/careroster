@@ -10,6 +10,49 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.1.9 — Quality, security and upload speed (5 Dec 2026)
+Audit and baseline: `docs/AUDIT-2026-12.md`. 27-point security review: `SECURITY-PROMPT.md`.
+
+**Security**
+- **Security headers on every page.** Before this release only HTTPS enforcement was sent, so the app could be framed (clickjacking). Now:
+  - a Content-Security-Policy with no framing, no plugins, no `<base>` hijacking and form posts only to this site; connections only to this site and our Supabase project;
+  - `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` and `Cross-Origin-Opener-Policy`;
+  - `X-Powered-By` removed.
+- **Session cookies are `Secure` in production.** The security doc wrongly said they were HTTP-only. They can't be, because the browser needs them for live notifications and uploads; this is now documented as a known, mitigated risk.
+- **Rate limiting for sign-in, sign-up and password reset** (migration 0030). Supabase only saw our server's address, so its per-IP limits couldn't tell visitors apart. Counters use hashed keys only. Tripped limits are recorded in a private security log.
+- Server-side validation added to the one action that took an unchecked ID.
+
+**Document uploads** (the reported slowness)
+- **Real progress.** The file now goes to storage with live byte counts (for example "2.5 MB of 3.0 MB · 84%"), instead of a button that looked frozen for the whole transfer.
+- **Clear stages:** Check → Upload → Save → Done, with the failed step marked and a screen-reader announcement at each stage. The result says whether the document was submitted for review or saved as a draft: uploading never means approved.
+- **Faster save.**
+  - Before: 7 sequential network round trips, all before any confirmation.
+  - Now: 4. The content check runs alongside the record creation, and a redundant database read was removed.
+- **Renamed files are caught before uploading.** A text file renamed to `.pdf` is refused straight away, rather than after the upload. The server still checks every file.
+- **Safe retry.** If the connection drops after the file arrives, "Retry saving" finishes the save without sending the file again, and a repeated save can't create a second record. Cancel works during the transfer. A file left behind by an abandoned form is removed.
+- **Timing logs.** Each upload logs its transfer time and the time of each server step (no names or IDs), so real production timings can be read in Vercel.
+
+**Speed**
+- The Supabase browser library no longer loads with every page. JavaScript needed before a page is ready dropped about a quarter (dashboard 265 → 198 KB compressed; houses 261 → 194 KB, measured against a v1.1.8 build).
+
+**Dashboards and screens**
+- **Manager dashboard: "Needs attention" first.** It lists only what needs action, most urgent first: shifts today without workers, attendance exceptions, expired or missing documents, then shifts short in the next 14 days, documents awaiting review or expiring soon, notes awaiting review and scheduling conflicts. A quiet day says so. Static counts move to a smaller overview row, with no orphaned card.
+- **Worker dashboard** leads with offers to answer and notes to write; the counts move below the shifts.
+- **Document expiry** tiles are compact and colour-coded, most urgent first; "Valid" no longer looks the same as "Expired".
+
+**Accessibility** (axe-core, WCAG 2.2 AA: zero violations on the 15 pages checked, at desktop and mobile)
+- Fixed contrast: the sidebar version text, red error text on its light background, and white text on the lighter roster status colours.
+- Calendar navigation buttons have text labels.
+- Inline links are underlined.
+- Wide tables can be scrolled with the keyboard.
+- No page scrolls sideways at tablet width (the house page did).
+- Visible keyboard focus everywhere, and reduced-motion respected.
+
+Migration 0030 (additive). Tests:
+- database: 6 new (rate limits);
+- unit: 9 new (headers, upload);
+- browser: 4 new (headers and CSP), each run at desktop and mobile sizes.
+
 ## 1.1.8 — House roster (4 Dec 2026)
 - Each house has a **Roster** page (Houses → house → Roster), with a week view on desktop and mobile. Unfilled shifts are marked, and every shift opens the normal shift page.
 - **Recurring patterns**:

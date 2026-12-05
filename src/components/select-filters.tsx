@@ -21,11 +21,11 @@ export function SelectFilters({ filters }: { filters: SelectFilter[] }) {
   };
   const active = filters.some((f) => params.get(f.key));
   return (
-    <div className="mb-4 flex flex-wrap items-end gap-2" aria-busy={pending}>
+    <div className="mb-4 grid grid-cols-2 items-end gap-2 sm:flex sm:flex-wrap" aria-busy={pending}>
       {filters.map((f) => (
-        <label key={f.key} className="grid gap-1 text-xs text-muted-foreground">
+        <label key={f.key} className="grid min-w-0 gap-1 text-xs text-muted-foreground">
           {f.label}
-          <NativeSelect className="w-44 text-sm text-foreground" value={params.get(f.key) ?? ""} onChange={(e) => update(f.key, e.target.value)}>
+          <NativeSelect className="w-full text-sm text-foreground sm:w-44" value={params.get(f.key) ?? ""} onChange={(e) => update(f.key, e.target.value)}>
             {f.options.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}

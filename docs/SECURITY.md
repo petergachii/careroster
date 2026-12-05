@@ -6,6 +6,11 @@
 > assessment (for example a Privacy Impact Assessment) before you handle real
 > participant data.
 
+## 1.1.9 additions
+- **Headers:** CSP (`frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`; connections limited to this site and our Supabase project), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` and COOP. `src/lib/security-headers.ts`.
+- **Rate limits** for sign-in, sign-up and password reset: `public.check_rate_limit` with counters in `private.rate_limits`, keyed by SHA-256 (or HMAC, with `RATE_LIMIT_SECRET`) hashes of action, IP and email. Tripped limits go to `private.security_events`, which isn't readable through the API.
+- **Full 27-point review:** `SECURITY-PROMPT.md`.
+
 ## Controls
 
 | Area | Control | Where |
@@ -14,7 +19,7 @@
 | Passwords | ≥10 characters, letter + number (also set Supabase's leaked-password protection, see Deployment) | `lib/validation/auth.ts` |
 | Account enumeration | Same message for wrong email or wrong password; same message for password reset whether or not the account exists | `(auth)/actions.ts` |
 | Open redirects | `next` parameter must be a same-site relative path | `safeNextPath()` |
-| Sessions | HTTP-only cookies managed by `@supabase/ssr`, refreshed by `proxy.ts`; sign-out revokes the session | |
+| Sessions | Cookies managed by `@supabase/ssr`, refreshed by `proxy.ts`; `Secure` in production and `SameSite=Lax` (1.1.9). **Not HttpOnly**: the browser client needs the token for live notifications and direct uploads (see SECURITY-PROMPT.md check 15). Sign-out revokes the session | `lib/supabase/cookie-options.ts` |
 | Tenant isolation | RLS default-deny on every table; composite FKs; RPC role checks | migrations 0002, 0003, 0005 |
 | RBAC | Named permissions held through organisation roles, checked in the database for every row and every privileged function; the app reads the same permissions for UI | `0019_roles_permissions.sql`, `permissions.ts` |
 | Least privilege | `anon` has no table access; no service-role key in the app; helper functions live in the non-exposed `private` schema | `0003_rls.sql` |

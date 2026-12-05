@@ -37,7 +37,7 @@ npm run typecheck && npm run lint
 |---|---|
 | Supabase project | `careroster`, ref `ajcddpnprpfzmdvmrbmz`, region ap-southeast-2 (Sydney) |
 | Supabase URL | `https://ajcddpnprpfzmdvmrbmz.supabase.co` |
-| Migrations applied | 0001–0012 (all) |
+| Migrations applied | 0001–0030 (all; see `supabase_migrations.schema_migrations`) |
 | Vercel project | `careroster` (`prj_RB6FtaMnRHzXJyBAdTQTl5Mx9pde`), team petergachii's projects |
 | Vercel Git link | `petergachii/careroster`, production branch `main` (pushing to `main` deploys) |
 | Vercel env vars | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (all environments) |
@@ -45,6 +45,13 @@ npm run typecheck && npm run lint
 | `NEXT_PUBLIC_SITE_URL` | `https://careroster-black.vercel.app` (production) |
 | Function region | `syd1` |
 | Deployment protection | Vercel Authentication on `*.vercel.app` URLs (team default); only your Vercel team can open them until you change it or add a custom domain |
+
+Configuration actions from the 1.1.9 review (see `SECURITY-PROMPT.md`):
+- **Supabase → Authentication → Password security:** turn on leaked-password protection.
+- **Supabase → Authentication → Email:** confirm the email OTP expiry is 3600 seconds or less.
+- **Vercel → Environment variables (recommended):** add `RATE_LIMIT_SECRET`, a long random value marked *Sensitive*, for Production and Preview only. This makes rate-limit keys HMACs that nobody outside the server can compute. Existing variables are unaffected. Counters simply restart when it's added.
+
+Reading upload timings in production: Vercel → Logs, search `document_upload`. `transfer_ms` is the browser-to-storage time; `server_ms` and `steps` are the save.
 
 Still to do by hand in the Supabase dashboard (no API access for these from here):
 Site URL and redirect URLs (section 1, step 3), password rules and leaked-password

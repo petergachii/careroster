@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, CheckCircle2, ChevronRight } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ShiftCard } from "@/components/shift-card";
 import { ConflictList } from "@/components/conflict-list";
@@ -30,9 +30,9 @@ export function Stat({ label, value, icon: Icon, href, tone }: { label: string; 
   );
 }
 
-export function Panel({ title, description, href, linkLabel = "View all", children }: { title: string; description?: string; href?: string; linkLabel?: string; children: React.ReactNode }) {
+export function Panel({ id, title, description, href, linkLabel = "View all", children }: { id?: string; title: string; description?: string; href?: string; linkLabel?: string; children: React.ReactNode }) {
   return (
-    <Card className="gap-4">
+    <Card id={id} className="scroll-mt-20 gap-4">
       <CardHeader className="flex flex-row items-start justify-between gap-2">
         <div className="grid gap-1">
           <CardTitle>{title}</CardTitle>
@@ -161,5 +161,44 @@ export function ActivityPanel({ rows, timezone }: { rows: Activity[]; timezone: 
         );
       })}
     </ul>
+  );
+}
+
+export type AttentionItem = { key: string; label: string; count: number; href: string; tone: "danger" | "warning" };
+
+/**
+ * What needs a coordinator now, most urgent first. Only items with something
+ * to do are shown, so a quiet day reads as quiet instead of a wall of zeros.
+ */
+export function NeedsAttention({ items }: { items: AttentionItem[] }) {
+  const open = items.filter((i) => i.count > 0).sort((a, b) => (a.tone === b.tone ? 0 : a.tone === "danger" ? -1 : 1));
+  return (
+    <section aria-labelledby="attention-heading" className="grid gap-3">
+      <h2 id="attention-heading" className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
+        Needs attention
+      </h2>
+      {open.length === 0 ? (
+        <p className="flex items-center gap-2 rounded-lg border border-success/30 bg-success/5 px-4 py-3 text-sm">
+          <CheckCircle2 className="size-4 text-success" aria-hidden /> Nothing needs attention right now.
+        </p>
+      ) : (
+        <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {open.map((i) => (
+            <li key={i.key}>
+              <Link
+                href={i.href}
+                className={`flex min-h-12 items-center gap-3 rounded-lg border px-4 py-3 text-sm transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none ${
+                  i.tone === "danger" ? "border-destructive/30 bg-destructive/5 hover:bg-destructive/10" : "border-warning/40 bg-warning/10 hover:bg-warning/15"
+                }`}
+              >
+                <span className={`text-2xl font-semibold tabular-nums ${i.tone === "danger" ? "text-destructive" : "text-[oklch(0.45_0.12_60)]"}`}>{i.count}</span>
+                <span className="font-medium">{i.label}</span>
+                <ChevronRight className="ml-auto size-4 text-muted-foreground" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

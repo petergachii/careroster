@@ -11,7 +11,7 @@ import { ShiftCard } from "@/components/shift-card";
 import { RespondButtons } from "../my-shifts/respond-buttons";
 import { loadAvailability } from "../availability/data";
 import { outstandingNotes } from "@/lib/notes/data";
-import { Panel, Stat } from "./widgets";
+import { NeedsAttention, Panel, Stat } from "./widgets";
 
 export async function WorkerDashboard({
   orgId,
@@ -133,25 +133,12 @@ export async function WorkerDashboard({
           <span className="font-medium text-primary">Clock out →</span>
         </Link>
       )}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Stat
-          label="Offers"
-          value={
-            upcoming.filter((s) => s.assignmentStatus === "offered").length
-          }
-          icon={Inbox}
-          tone="warning"
-          href="/my-shifts"
-        />
-        <Stat
-          label="Confirmed"
-          value={confirmedAhead}
-          icon={CalendarCheck}
-          href="/my-shifts"
-        />
-        <Stat label="Past 14 days" value={worked.length} icon={History} />
-        <Stat label="Notes to write" value={notesDue} icon={FileText} tone="warning" href="/notes" />
-      </div>
+      <NeedsAttention
+        items={[
+          { key: "offers", label: "Shift offers to answer", count: upcoming.filter((s) => s.assignmentStatus === "offered").length, href: "/my-shifts", tone: "warning" },
+          { key: "notes", label: "Progress notes to write", count: notesDue, href: "/notes", tone: "warning" },
+        ]}
+      />
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="grid content-start gap-6">
           {offers.length > 0 && (
@@ -266,6 +253,25 @@ export async function WorkerDashboard({
           </Panel>
         </div>
       </div>
+      <section aria-label="Overview" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat
+          label="Offers"
+          value={
+            upcoming.filter((s) => s.assignmentStatus === "offered").length
+          }
+          icon={Inbox}
+          tone="warning"
+          href="/my-shifts"
+        />
+        <Stat
+          label="Confirmed"
+          value={confirmedAhead}
+          icon={CalendarCheck}
+          href="/my-shifts"
+        />
+        <Stat label="Past 14 days" value={worked.length} icon={History} />
+        <Stat label="Notes to write" value={notesDue} icon={FileText} tone="warning" href="/notes" />
+      </section>
     </div>
   );
 }

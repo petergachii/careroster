@@ -136,7 +136,10 @@ export function RosterCalendar({
           }
           footerToolbar={isMobile ? { center: "today listWeek,timeGridDay" } : undefined}
           titleFormat={isMobile ? { day: "numeric", month: "short" } : undefined}
-          buttonText={{ today: "Today", month: "Month", week: "Week", day: "Day", list: "List" }}
+          // Text arrows instead of icon fonts: the icons have no text alternative (axe role-img-alt).
+          buttonIcons={false}
+          buttonText={{ prev: "‹", next: "›", today: "Today", month: "Month", week: "Week", day: "Day", list: "List" }}
+          buttonHints={{ prev: "Previous $0", next: "Next $0", today: "Go to today" }}
           views={{ listWeek: { buttonText: "List" }, listMonth: { buttonText: "List" } }}
           firstDay={1}
           locale="en-AU"
@@ -193,8 +196,8 @@ function renderEvent(arg: EventContentArg) {
         <span className="truncate">{arg.event.title}</span>
         {list && <span className="ml-1 text-muted-foreground">· {label(p.status)}</span>}
       </div>
-      {p.participants.length > 0 && <div className="truncate opacity-90">{p.participants.join(", ")}</div>}
-      <div className="truncate opacity-90">{p.workers.length ? p.workers.join(", ") : "Unallocated"}</div>
+      {p.participants.length > 0 && <div className="truncate">{p.participants.join(", ")}</div>}
+      <div className="truncate">{p.workers.length ? p.workers.join(", ") : "Unallocated"}</div>
     </div>
   );
 }

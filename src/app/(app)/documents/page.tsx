@@ -18,10 +18,11 @@ import {
 } from "@/lib/documents";
 import { formatDate } from "@/lib/format";
 import { EmptyState } from "@/components/empty-state";
+import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/page-header";
 import { SelectFilters } from "@/components/select-filters";
 import { StatusBadge } from "@/components/status-badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 export const metadata: Metadata = { title: "Document expiry" };
@@ -31,6 +32,9 @@ const STATUS_LABELS: Record<string, string> = {
   valid: "Valid", expiring: "Expires soon", expired: "Expired", review: "Awaiting review", rejected: "Rejected", missing: "Missing",
 };
 const LIMIT = 500;
+
+const TILE_BORDER = { danger: "border-l-destructive", warning: "border-l-warning", info: "border-l-primary", success: "border-l-success" } as const;
+const TILE_TEXT = { danger: "text-destructive", warning: "text-[oklch(0.45_0.12_60)]", info: "text-primary", success: "text-success" } as const;
 
 export default async function DocumentExpiryPage({ searchParams }: PageProps<"/documents">) {
   const session = await requireOrgSession();
@@ -58,11 +62,12 @@ export default async function DocumentExpiryPage({ searchParams }: PageProps<"/d
   const categories = [...new Map(all.map((r) => [r.category_id, r.category_name])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
   const locationName = new Map((locations ?? []).map((l) => [l.id as string, l.name as string]));
   const tiles: { key: string; label: string; value: number; tone: "success" | "warning" | "danger" | "info" }[] = [
-    { key: "valid", label: "Valid", value: summary.valid, tone: "success" },
-    { key: "expiring", label: "Expiring soon", value: summary.expiring, tone: "warning" },
+    // Most urgent first; "Valid" last.
     { key: "expired", label: "Expired", value: summary.expired, tone: "danger" },
-    { key: "review", label: "Awaiting review", value: summary.review, tone: "info" },
     { key: "missing", label: "Missing required", value: summary.missing, tone: "danger" },
+    { key: "expiring", label: "Expiring soon", value: summary.expiring, tone: "warning" },
+    { key: "review", label: "Awaiting review", value: summary.review, tone: "info" },
+    { key: "valid", label: "Valid", value: summary.valid, tone: "success" },
   ];
   const tileHref = (key: string) => {
     const next = new URLSearchParams(Object.entries(filters).filter(([, v]) => v) as [string, string][]);
@@ -74,18 +79,23 @@ export default async function DocumentExpiryPage({ searchParams }: PageProps<"/d
   return (
     <>
       <PageHeader title="Document expiry" description="Employee documents and credentials across the organisation." />
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <nav aria-label="Filter by status" className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
         {tiles.map((t) => (
-          <Link key={t.key} href={tileHref(t.key)} className="rounded-lg focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none">
-            <Card className={filters.status === t.key ? "border-primary" : undefined}>
-              <CardContent className="grid gap-1 py-4">
-                <span className="text-2xl font-semibold tabular-nums">{t.value}</span>
-                <span className="text-sm text-muted-foreground">{t.label}</span>
-              </CardContent>
-            </Card>
+          <Link
+            key={t.key}
+            href={tileHref(t.key)}
+            aria-current={filters.status === t.key ? "true" : undefined}
+            className={cn(
+              "flex min-h-12 items-center gap-3 rounded-lg border border-l-4 bg-card px-3 py-2 transition-colors hover:bg-muted/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+              TILE_BORDER[t.tone],
+              filters.status === t.key && "ring-2 ring-primary",
+            )}
+          >
+            <span className={cn("text-2xl font-semibold tabular-nums", t.value > 0 && TILE_TEXT[t.tone])}>{t.value}</span>
+            <span className="text-sm leading-tight text-muted-foreground">{t.label}</span>
           </Link>
         ))}
-      </div>
+      </nav>
       <SelectFilters
         filters={[
           { key: "status", label: "Status", options: [{ value: "", label: "Any status" }, ...STATUS_FILTERS.map((s) => ({ value: s, label: STATUS_LABELS[s] }))] },

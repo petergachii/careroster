@@ -132,11 +132,13 @@ providers. Isolation rests on four things:
   - "This shift only" is the normal shift edit.
 
 ## 8. Employee documents (1.1.5)
-- **Upload path.** Browser → Supabase Storage directly (keeps 10 MB files off the 4.5 MB function body limit). Then `recordDocument` runs on the server:
-  1. Creates a draft through the RPC, which checks the stored file.
-  2. Reads the first bytes through a signed URL and compares them with the declared type.
-  3. Submits, if asked.
-  4. On any failure, removes both the draft and the file.
+- **Upload path (1.1.9).**
+  1. The browser checks type, size and the file's first bytes.
+  2. It uploads straight to Supabase Storage with `XMLHttpRequest`, for real progress, using the user's own access token, so storage policies apply as before. `x-upsert: false` means files are never overwritten. This keeps 10 MB files off the 4.5 MB function body limit.
+  3. `recordDocument` then runs on the server. It creates the draft through the RPC (which checks the stored file) and, **at the same time**, reads the first bytes through a signed URL. It compares them with the type implied by the extension, then submits if asked.
+  4. On failure it removes the draft and the file. If a save is retried after a lost response, the existing record is finished instead of duplicated (`storage_path` is unique).
+  5. Each upload logs `{"event":"document_upload", transfer_ms, server_ms, steps:{session,create,verify,submit}}` with no identifiers.
+  6. UI stages are Check → Upload → Save → Done (`src/lib/upload.ts`, `documents/upload-form.tsx`).
 - **Sharing.** `DocumentsWorkspace` (`src/app/(app)/documents/workspace.tsx`) is shared by the employee page (`/employees/[id]/documents`) and self-service (`/profile/documents`). Notifications link to `/documents/[id]`, which redirects to the right page.
 - **Reuse.** Expiry monitoring, reminders and shift eligibility (next release) read the same tables. `document_categories.certification_kind` and `reminder_days` exist for that.
 

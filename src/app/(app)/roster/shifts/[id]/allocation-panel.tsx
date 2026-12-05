@@ -105,7 +105,7 @@ export function AllocationPanel({
           <h3 className="text-sm font-semibold">Allocate a worker</h3>
           {candidates.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No employees yet. <Link href="/employees/new" className="text-primary hover:underline">Add one</Link>.
+              No employees yet. <Link href="/employees/new" className="text-primary underline underline-offset-2">Add one</Link>.
             </p>
           ) : list.length === 0 && !showAll ? (
             <p className="text-sm text-muted-foreground">Nobody is free of conflicts for this shift.</p>

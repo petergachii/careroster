@@ -128,6 +128,13 @@ grants new tables to `anon` by default). Add a test in `tests/db/`.
 
 `shifts.category` is kept and set from the support type, so older code and exports still work.
 
+### Rate limits (0030, version 1.1.9)
+| Object | Purpose |
+|---|---|
+| `private.rate_limits (key, window_start, hits)` | Fixed-window counters. `key` is a 64-hex hash; no raw IP or email. Rows older than a day are pruned as the function runs |
+| `private.security_events` | One row per tripped limit per window: kind, first 12 characters of the key, limit and window. Not reachable through the API |
+| `public.check_rate_limit(key, limit, window_seconds, kind)` | Counts one attempt; returns 0 or seconds to wait. Callable by `anon` (sign-in happens before there is a user) and `authenticated`; it can only add to counters |
+
 ### House roster (0029, version 1.1.8)
 | Object | Purpose |
 |---|---|

@@ -1,9 +1,18 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
+const SCROLL_REGION_TAB_INDEX = 0;
+
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
-    <div className="relative w-full overflow-x-auto rounded-xl border bg-card">
+    // A named, focusable region so keyboard users can scroll a table that is
+    // wider than the screen (axe: scrollable-region-focusable).
+    <div
+      role="region"
+      aria-label={props["aria-label"] ?? "Table"}
+      tabIndex={SCROLL_REGION_TAB_INDEX}
+      className="relative w-full overflow-x-auto rounded-xl border bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+    >
       <table className={cn("w-full caption-bottom text-sm", className)} {...props} />
     </div>
   );

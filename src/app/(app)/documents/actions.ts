@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireOrgSession, requirePermission } from "@/lib/auth/session";
 import { dbErrorMessage, fieldErrors, optionalDate, optionalText, type ActionResult } from "@/lib/actions";
-import { sniffDocumentType } from "@/lib/documents";
+import { DOCUMENT_MAX_BYTES, documentFileType, sniffDocumentType } from "@/lib/documents";
 import { createClient } from "@/lib/supabase/server";
 
 const BUCKET = "employee-documents";
@@ -22,8 +22,12 @@ const recordSchema = z.object({
   certificationId: z.uuid().nullable().optional(),
   qualificationId: z.uuid().nullable().optional(),
   submit: z.boolean(),
+  /** Measured in the browser; logged for monitoring only. */
+  transferMs: z.number().int().min(0).max(3_600_000).optional(),
+  bytes: z.number().int().min(0).max(DOCUMENT_MAX_BYTES).optional(),
 });
 export type RecordDocumentInput = z.input<typeof recordSchema>;
+export type RecordDocumentResult = ActionResult & { status?: string };
 
 function refresh(employeeId: string) {
   revalidatePath(`/employees/${employeeId}/documents`);
@@ -35,7 +39,7 @@ async function firstBytes(supabase: Awaited<ReturnType<typeof createClient>>, pa
   const { data } = await supabase.storage.from(BUCKET).createSignedUrl(path, 60);
   if (!data?.signedUrl) return null;
   try {
-    const res = await fetch(data.signedUrl, { headers: { Range: "bytes=0-15" }, cache: "no-store" });
+    const res = await fetch(data.signedUrl, { headers: { Range: "bytes=0-15" }, cache: "no-store", signal: AbortSignal.timeout(10_000) });
     if (!res.ok || !res.body) return null;
     const reader = res.body.getReader();
     const { value } = await reader.read();
@@ -46,61 +50,124 @@ async function firstBytes(supabase: Awaited<ReturnType<typeof createClient>>, pa
   }
 }
 
+/** Times each step; logged once per upload with no identifiers or file names. */
+function stepTimer() {
+  const t0 = performance.now();
+  const steps: Record<string, number> = {};
+  return {
+    async step<T>(name: string, p: Promise<T>): Promise<T> {
+      const s = performance.now();
+      try {
+        return await p;
+      } finally {
+        steps[name] = Math.round(performance.now() - s);
+      }
+    },
+    log(fields: Record<string, unknown>) {
+      console.info(JSON.stringify({ event: "document_upload", server_ms: Math.round(performance.now() - t0), steps, ...fields }));
+    },
+  };
+}
+
 /**
- * Record a file the browser has just uploaded: create the draft, check the
- * file really is what it claims to be, then submit it if asked. On any failure
- * the draft and the file are removed, so nothing half-done is left behind.
+ * Record a file the browser has just uploaded: create the draft and check the
+ * file really is what it claims to be (both at once), then submit it if asked.
+ * On failure the draft and the file are removed, so nothing half-done is left.
+ * Calling it again with the same file is safe: it finishes the earlier save
+ * instead of creating a second record.
  */
-export async function recordDocument(input: RecordDocumentInput): Promise<ActionResult> {
-  await requireOrgSession();
+export async function recordDocument(input: RecordDocumentInput): Promise<RecordDocumentResult> {
+  const timer = stepTimer();
+  await timer.step("session", requireOrgSession());
   const supabase = await createClient();
   const removeFile = () => supabase.storage.from(BUCKET).remove([String(input.path ?? "")]);
+  const metrics = { bytes: input.bytes ?? null, transfer_ms: input.transferMs ?? null, submit: Boolean(input.submit) };
 
   const parsed = recordSchema.safeParse(input);
   if (!parsed.success) {
     if (typeof input.path === "string") await removeFile();
+    timer.log({ ...metrics, outcome: "invalid", fields: parsed.error.issues.map((i) => i.path.join(".")) });
     return { fieldErrors: fieldErrors(parsed.error), error: "Check the details and try again." };
   }
   const v = parsed.data;
+  const expected = documentFileType(v.path)?.mime;
 
-  const { data: id, error } = await supabase.rpc("create_employee_document", {
-    p_employee: v.employeeId,
-    p_category: v.categoryId,
-    p_path: v.path,
-    p_file_name: v.fileName,
-    p: { issued_on: v.issued_on, expires_on: v.expires_on, reference_number: v.reference_number, notes: v.notes },
-    p_replaces: v.replaces ?? null,
-    p_certification: v.certificationId ?? null,
-    p_qualification: v.qualificationId ?? null,
-  });
-  if (error || !id) {
-    await removeFile();
-    return { error: dbErrorMessage(error, "Couldn't save the document.") };
+  // The content check doesn't depend on the record, so both run together.
+  const [created, bytes] = await Promise.all([
+    timer.step(
+      "create",
+      Promise.resolve(
+        supabase.rpc("create_employee_document", {
+          p_employee: v.employeeId,
+          p_category: v.categoryId,
+          p_path: v.path,
+          p_file_name: v.fileName,
+          p: { issued_on: v.issued_on, expires_on: v.expires_on, reference_number: v.reference_number, notes: v.notes },
+          p_replaces: v.replaces ?? null,
+          p_certification: v.certificationId ?? null,
+          p_qualification: v.qualificationId ?? null,
+        }),
+      ),
+    ),
+    timer.step("verify", firstBytes(supabase, v.path)),
+  ]);
+
+  let id = created.data as string | null;
+  let status: string | null = "draft";
+  if (created.error || !id) {
+    // A retry after a lost response: the record already exists for this file.
+    if (created.error?.code === "23505" && /already attached/i.test(created.error.message ?? "")) {
+      const { data: existing } = await supabase.from("employee_documents").select("id, status").eq("storage_path", v.path).maybeSingle();
+      if (existing) {
+        id = existing.id as string;
+        status = existing.status as string;
+      }
+    }
+    if (!id) {
+      await removeFile();
+      timer.log({ ...metrics, outcome: "create_failed" });
+      return { error: dbErrorMessage(created.error, "Couldn't save the document.") };
+    }
   }
 
-  const discard = async (message: string): Promise<ActionResult> => {
+  const discard = async (message: string): Promise<RecordDocumentResult> => {
     await supabase.rpc("delete_document_draft", { p_document: id });
     await removeFile();
     return { error: message };
   };
-  const { data: row } = await supabase.from("employee_documents").select("mime_type").eq("id", id).single();
-  const bytes = await firstBytes(supabase, v.path);
-  if (!bytes) return discard("Couldn't check the file. Try uploading it again.");
-  if (!row || sniffDocumentType(bytes) !== row.mime_type) {
-    return discard("This file isn't a real PDF, PNG or JPG. Save it in one of those formats and try again.");
+  if (status === "draft") {
+    if (!bytes) {
+      timer.log({ ...metrics, outcome: "verify_failed" });
+      return discard("Couldn't check the file. Try uploading it again.");
+    }
+    if (!expected || sniffDocumentType(bytes) !== expected) {
+      timer.log({ ...metrics, outcome: "wrong_content" });
+      return discard("This file isn't a real PDF, PNG or JPG. Save it in one of those formats and try again.");
+    }
   }
 
-  if (v.submit) {
-    const { data: status, error: submitError } = await supabase.rpc("submit_employee_document", { p_document: id });
-    if (submitError) {
-      refresh(v.employeeId);
-      return { error: `${dbErrorMessage(submitError, "Couldn't submit the document.")} It has been saved as a draft.` };
-    }
+  if (v.submit && status === "draft") {
+    const { data: submitted, error: submitError } = await timer.step(
+      "submit",
+      Promise.resolve(supabase.rpc("submit_employee_document", { p_document: id })),
+    );
     refresh(v.employeeId);
-    return { ok: true, message: status === "approved" ? "Document added and approved." : "Document submitted for review." };
+    if (submitError) {
+      timer.log({ ...metrics, outcome: "submit_failed" });
+      return { error: `${dbErrorMessage(submitError, "Couldn't submit the document.")} It has been saved as a draft.`, status: "draft" };
+    }
+    status = submitted as string;
+  } else {
+    refresh(v.employeeId);
   }
-  refresh(v.employeeId);
-  return { ok: true, message: "Saved as a draft. Submit it when you're ready." };
+  timer.log({ ...metrics, outcome: "ok", status });
+  const message =
+    status === "approved"
+      ? "Document added and approved."
+      : status === "draft"
+        ? "Saved as a draft. Submit it when you're ready."
+        : "Uploaded and submitted for review. You'll be notified when it's reviewed.";
+  return { ok: true, message, status: status ?? undefined };
 }
 
 export async function submitDraft(documentId: string, employeeId: string): Promise<ActionResult> {
