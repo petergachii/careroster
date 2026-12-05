@@ -12,6 +12,7 @@ import {
   type ActionResult,
 } from "@/lib/actions";
 import { PERMISSIONS } from "@/lib/auth/permissions";
+import { templateByKey } from "@/lib/auth/role-templates";
 
 const roleSchema = z.object({
   name: z
@@ -27,7 +28,7 @@ const createSchema = roleSchema.extend({
     ["coordinator", "support_worker"],
     "Choose how people with this role use CareRoster",
   ),
-  copy_from: z.uuid().optional().or(z.literal("")),
+  copy_from: z.uuid().optional().or(z.literal("")).or(z.string().regex(/^template:[a-z_]+$/)),
 });
 
 /** Create a role (optionally copying another role's permissions) and open it. */
@@ -39,15 +40,24 @@ export async function createRole(
   const parsed = createSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
   const supabase = await createClient();
+  const template = parsed.data.copy_from?.startsWith("template:") ? templateByKey(parsed.data.copy_from.slice(9)) : null;
+  if (parsed.data.copy_from?.startsWith("template:") && !template) return { error: "Choose a template from the list." };
   const { data: id, error } = await supabase.rpc("create_role", {
     p_org: session.active.organisationId,
     p_name: parsed.data.name,
-    p_description: parsed.data.description ?? undefined,
-    p_base_role: parsed.data.base_role,
-    p_copy_from: parsed.data.copy_from || undefined,
+    p_description: parsed.data.description ?? template?.description ?? undefined,
+    p_base_role: template?.base ?? parsed.data.base_role,
+    p_copy_from: template ? undefined : parsed.data.copy_from || undefined,
   });
   if (error || !id)
     return { error: dbErrorMessage(error, "Couldn't create the role.") };
+  if (template) {
+    // Only permissions the creator holds (the database refuses the rest anyway).
+    const held = new Set(session.active.permissions);
+    const keys = template.permissions.filter((k) => held.has(k));
+    const { error: permError } = await supabase.rpc("set_role_permissions", { p_role: id, p_keys: keys });
+    if (permError) return { error: dbErrorMessage(permError, "The role was created, but its permissions couldn't be set. Set them on the role page.") };
+  }
   revalidatePath("/settings/roles");
   redirect(`/settings/roles/${id}`);
 }

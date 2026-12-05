@@ -5,6 +5,7 @@ import { Sidebar } from "@/components/app-shell/sidebar";
 import { Topbar } from "@/components/app-shell/topbar";
 import { MobileTabs } from "@/components/app-shell/mobile-tabs";
 import { logoUrl } from "@/lib/env";
+import { getPlatformAccess } from "@/lib/platform";
 
 /**
  * Everything in the app depends on who is signed in, so the authenticated
@@ -22,11 +23,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 async function AuthedShell({ children }: { children: React.ReactNode }) {
   const session = await requireOrgSession();
   const supabase = await createClient();
-  const { count } = await supabase
-    .from("notifications")
-    .select("id", { count: "exact", head: true })
-    .eq("organisation_id", session.active.organisationId)
-    .is("read_at", null);
+  const [{ count }, platform] = await Promise.all([
+    supabase
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("organisation_id", session.active.organisationId)
+      .is("read_at", null),
+    getPlatformAccess(),
+  ]);
 
   return (
     <div className="flex h-svh overflow-hidden">
@@ -39,6 +43,7 @@ async function AuthedShell({ children }: { children: React.ReactNode }) {
           active={session.active}
           memberships={session.memberships}
           unreadCount={count ?? 0}
+          platformAdmin={Boolean(platform)}
         />
         <main id="main" className="flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-6xl p-4 sm:p-6 lg:p-8">{children}</div>

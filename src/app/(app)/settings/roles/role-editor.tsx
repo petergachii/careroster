@@ -1,5 +1,6 @@
 "use client";
 
+import { ROLE_TEMPLATES } from "@/lib/auth/role-templates";
 import { useActionState, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -76,15 +77,24 @@ export function CreateRoleForm({
       <FormField
         id="role-copy"
         label="Start from"
-        hint="Copies that role's permissions. You can change them next."
+        hint="Copies a template's or another role's permissions (only ones you hold yourself). You can change them next."
       >
         <NativeSelect name="copy_from" defaultValue="">
           <option value="">No permissions (choose them next)</option>
-          {roles.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.name}
-            </option>
-          ))}
+          <optgroup label="Templates">
+            {ROLE_TEMPLATES.map((t) => (
+              <option key={t.key} value={`template:${t.key}`}>
+                {t.name}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="Your roles">
+            {roles.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </optgroup>
         </NativeSelect>
       </FormField>
       <FormFeedback state={state} />

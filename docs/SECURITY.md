@@ -6,6 +6,19 @@
 > assessment (for example a Privacy Impact Assessment) before you handle real
 > participant data.
 
+## 1.2.0 additions
+- **Membership rows:**
+  - `user_id`, `organisation_id` and `id` are immutable (`guard_membership_identity` trigger, applied to every caller).
+  - `authenticated` may update only `status`, `role` and `role_id` (column grant).
+  - This closes an escalation where a `users.manage` holder could repoint an Administrator membership at another account.
+  - Direct inserts by `users.manage` holders remain possible but are checked by `sync_member_role`, so nobody can give access they don't hold. This is a recorded low residual risk: user IDs aren't discoverable.
+- **Platform roles:**
+  - Held in `private.platform_admins`, so they're unreachable through PostgREST.
+  - Every platform function calls `private.require_platform(min_role)`, which needs an active grant **and** `aal = aal2` in the JWT.
+  - Bootstrap is `private.bootstrap_platform_superadmin(email)`: operator only, not executable by `authenticated` or `service_role`, and refuses once a superadmin exists.
+- **Suspension:** active memberships become `org_suspended`. Only platform functions can set or clear it (`app.platform_action`), and reactivation restores the recorded IDs only.
+- **Platform audit:** `private.platform_audit_events` has `BEFORE UPDATE/DELETE/TRUNCATE` triggers that raise for every role.
+
 ## 1.1.9 additions
 - **Headers:** CSP (`frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`; connections limited to this site and our Supabase project), `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` and COOP. `src/lib/security-headers.ts`.
 - **Rate limits** for sign-in, sign-up and password reset: `public.check_rate_limit` with counters in `private.rate_limits`, keyed by SHA-256 (or HMAC, with `RATE_LIMIT_SECRET`) hashes of action, IP and email. Tripped limits go to `private.security_events`, which isn't readable through the API.

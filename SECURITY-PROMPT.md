@@ -1,6 +1,6 @@
 # CareRoster — 27-point security review
 
-Maintained with each release. **Last reviewed: 5 December 2026, version 1.1.9.**
+Maintained with each release. **Last reviewed: 5 December 2026, version 1.2.0.**
 
 Rules for this document:
 - A check passes only with evidence. A related package or setting existing is not evidence.
@@ -43,8 +43,11 @@ Status key: **Pass** · **Partial** (works, with a known gap) · **Fail** · **N
 
 ### 01 Authentication security — Partial
 - **Evidence:** Supabase Auth with email confirmation. Every page and action re-checks the user with the Auth server (`getUser()` in `lib/auth/session.ts`), so a revoked session stops working. The proxy only uses local JWT verification to send signed-out visitors to sign in. Sign-in errors don't reveal whether an account exists. Passwords need at least 10 characters with a letter and a number.
-- **Risk:** No multi-factor authentication for administrators. Leaked-password protection is off in Supabase.
-- **Remediation:** Turn on leaked-password protection (configuration). Add TOTP MFA for administrator roles (planned).
+- **Risk:**
+  - Since 1.2.0, platform administrators must verify with TOTP MFA, enforced in the database through the JWT `aal` claim.
+  - Organisation administrators still have no MFA.
+  - Leaked-password protection is off in Supabase.
+- **Remediation:** Turn on leaked-password protection (configuration). Offer, then require, TOTP for organisation administrators (planned).
 - **Code change required:** Yes (MFA). **Production configuration required:** Yes (leaked passwords).
 - **Test performed:** `e2e/public.spec.ts` (23 protected routes redirect when signed out); `tests/db/security.test.ts` (anon can't read tables or call RPCs); Supabase security advisor run on 5 Dec 2026.
 
@@ -98,11 +101,20 @@ Status key: **Pass** · **Partial** (works, with a known gap) · **Fail** · **N
 - **Test performed:** Build output inspection; E2E header test (`x-powered-by` absent).
 
 ### 09 Protected administrator routes — Pass
-- **Evidence:** Settings, roles and users pages check permissions on the server (`requirePermission`). The database functions behind them check again (`has_permission`). Hiding menu items is never the control. The last administrator can't be demoted.
+- **Correction:** 1.1.9 rated this Pass, but the 1.2.0 assessment found a gap.
+  - A `users.manage` holder could change `user_id` on an Administrator's membership row through the API, handing that access to another account.
+  - Reproduced against the real migrations and fixed in 1.2.0: the membership person and organisation are immutable, and column grants apply.
+  - The production audit log shows it was never used.
+- **Evidence:**
+  - Settings, roles and users pages check permissions on the server (`requirePermission`). The database functions behind them check again (`has_permission`). Hiding menu items is never the control. The last administrator can't be demoted.
+  - Platform pages (`/platform`) need a platform role **and** an MFA-verified session, checked by the page and again by every database function. Non-platform users get "Page not found".
 - **Risk:** Low.
 - **Remediation:** None.
 - **Code change required:** No. **Production configuration required:** No.
-- **Test performed:** `tests/db/roles.test.ts`; `tests/db/security.test.ts` (coordinators can't create employees or read the audit log; users can't change their own role).
+- **Test performed:**
+  - `tests/db/roles.test.ts`;
+  - `tests/db/security.test.ts` (coordinators can't create employees or read the audit log; users can't change their own role);
+  - `tests/db/platform.test.ts` (19 tests: repointing refused for every caller, MFA required, roles not obtainable through organisations, bootstrap once only).
 
 ### 10 Parameterised queries and safe database access — Pass
 - **Evidence:** All access goes through supabase-js and PostgREST (parameterised) or RPCs. No SQL is assembled from strings in the app. `plpgsql` functions use parameters, and `format()` only with `%I`/`%L`.
@@ -257,6 +269,7 @@ Status key: **Pass** · **Partial** (works, with a known gap) · **Fail** · **N
   - New in 1.1.9: tripped rate limits are written to `private.security_events`, which isn't reachable through the API and stores only the first 12 characters of the hashed key.
   - Rate-limit and upload events are also logged as structured JSON in Vercel logs, without identifiers.
   - The audit log already records changes to roles, permissions, membership, shifts, documents and attendance, including override reasons.
+  - Since 1.2.0, platform actions (suspension, reactivation, platform role grants and removals) go to an append-only platform audit log that nobody can edit, delete or truncate.
 - **Risk:** Medium-low:
   - Reads of sensitive participant information aren't logged individually.
   - Failed sign-ins below the limit aren't logged by the app; they appear in Supabase Auth logs.

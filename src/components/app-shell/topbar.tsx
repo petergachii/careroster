@@ -1,7 +1,8 @@
 "use client";
 
 import { useTransition } from "react";
-import { Building2, Check, ChevronsUpDown, LogOut } from "lucide-react";
+import Link from "next/link";
+import { Building2, Check, ChevronsUpDown, LogOut, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -25,6 +26,7 @@ export function Topbar({
   active,
   memberships,
   unreadCount,
+  platformAdmin = false,
 }: {
   userId: string;
   fullName: string;
@@ -32,6 +34,8 @@ export function Topbar({
   active: Org;
   memberships: Org[];
   unreadCount: number;
+  /** Shows the link to platform administration (the platform pages check access themselves). */
+  platformAdmin?: boolean;
 }) {
   const [pending, start] = useTransition();
 
@@ -78,6 +82,16 @@ export function Topbar({
               <div className="mt-1 text-xs font-normal text-muted-foreground">{active.roleName}</div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            {platformAdmin && (
+              <>
+                <DropdownMenuItem asChild>
+                  <Link href="/platform">
+                    <ShieldCheck /> Platform administration
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            )}
             <DropdownMenuItem onSelect={() => start(() => signOut())}>
               <LogOut /> Sign out
             </DropdownMenuItem>

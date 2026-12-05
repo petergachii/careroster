@@ -1,7 +1,13 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const PROTECTED = ["/dashboard", "/roster", "/participants", "/employees", "/my-shifts", "/notifications", "/profile", "/notes", "/settings/users", "/settings/checklists", "/settings/notes", "/settings/support-types", "/settings/locations", "/settings/roles", "/invitations", "/settings/documents", "/profile/documents", "/houses", "/houses/00000000-0000-0000-0000-000000000000", "/houses/00000000-0000-0000-0000-000000000000/roster", "/documents", "/employees/00000000-0000-0000-0000-000000000000/documents", "/documents/00000000-0000-0000-0000-000000000000/file"];
+const PROTECTED = [
+  "/platform",
+  "/platform/organisations",
+  "/platform/admins",
+  "/platform/audit",
+  "/platform/mfa",
+  "/suspended","/dashboard", "/roster", "/participants", "/employees", "/my-shifts", "/notifications", "/profile", "/notes", "/settings/users", "/settings/checklists", "/settings/notes", "/settings/support-types", "/settings/locations", "/settings/roles", "/invitations", "/settings/documents", "/profile/documents", "/houses", "/houses/00000000-0000-0000-0000-000000000000", "/houses/00000000-0000-0000-0000-000000000000/roster", "/documents", "/employees/00000000-0000-0000-0000-000000000000/documents", "/documents/00000000-0000-0000-0000-000000000000/file"];
 
 test.describe("signed-out visitors", () => {
   for (const path of PROTECTED) {

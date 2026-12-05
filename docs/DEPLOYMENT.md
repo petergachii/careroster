@@ -46,6 +46,10 @@ npm run typecheck && npm run lint
 | Function region | `syd1` |
 | Deployment protection | Vercel Authentication on `*.vercel.app` URLs (team default); only your Vercel team can open them until you change it or add a custom domain |
 
+Platform administration (1.2.0):
+- The first platform superadmin is created once, in the Supabase SQL editor (as the database owner): `select private.bootstrap_platform_superadmin('person@example.com');`. The account must already exist. Further roles are granted from `/platform/admins`.
+- Platform pages need TOTP MFA. It is part of Supabase Auth; if set-up fails, check Authentication → Multi-factor in the dashboard.
+
 Configuration actions from the 1.1.9 review (see `SECURITY-PROMPT.md`):
 - **Supabase → Authentication → Password security:** turn on leaked-password protection.
 - **Supabase → Authentication → Email:** confirm the email OTP expiry is 3600 seconds or less.

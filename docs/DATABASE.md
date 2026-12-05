@@ -128,6 +128,21 @@ grants new tables to `anon` by default). Add a test in `tests/db/`.
 
 `shifts.category` is kept and set from the support type, so older code and exports still work.
 
+### Platform foundation (0031–0032, version 1.2.0)
+| Object | Purpose |
+|---|---|
+| `membership_status` + `org_suspended` | Set only by platform suspension |
+| `guard_membership_identity` trigger; column grant `update (status, role, role_id)` | Memberships can't be repointed |
+| `platform_role` enum; `private.platform_admins` | Platform roles (readonly < support < superadmin), with grant and revoke history |
+| `private.require_platform(min)`, `private.is_platform_admin(min)`, `private.session_aal()` | Role **and** MFA (aal2) check |
+| `private.organisation_platform_state` | Active or suspended, with reason, who and when, and the membership IDs paused |
+| `private.platform_audit_events` | Append-only platform log |
+| `platform_whoami`, `my_suspended_organisations` | Routing (no MFA needed) |
+| `platform_overview`, `platform_organisations(search, status)`, `platform_organisation(id)`, `platform_audit(org, before, limit)` | Aggregate reads (read-only admin and up) |
+| `platform_set_organisation_status`, `platform_grant_role`, `platform_revoke_role` | Superadmin actions, reason required |
+| `platform_admins_list` | Support admin and up |
+| `private.bootstrap_platform_superadmin(email)` | Operator-only, first superadmin |
+
 ### Rate limits (0030, version 1.1.9)
 | Object | Purpose |
 |---|---|

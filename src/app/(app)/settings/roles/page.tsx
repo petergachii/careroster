@@ -79,6 +79,9 @@ export default async function RolesPage() {
                       {r.systemKey && (
                         <Badge variant="secondary">Built-in</Badge>
                       )}
+                      {r.systemKey === "administrator" && (
+                        <Badge variant="outline">Organisation superadmin</Badge>
+                      )}
                       {!r.active && <Badge variant="outline">Inactive</Badge>}
                       {r.id === session.active.roleId && (
                         <Badge variant="outline">Your role</Badge>

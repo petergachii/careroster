@@ -123,6 +123,13 @@ providers. Isolation rests on four things:
 - `role_permissions` links roles to keys; `role_change_events` records every change.
 - The session loads the active membership's role name and permissions from `public.my_access()`; `can(session.active, key)` decides what to show. The database decides what is allowed.
 
+## 10. Platform layer (1.2.0)
+- `/platform` lives outside the `(app)` group with its own shell: a dark "CareRoster Platform" band, so it's never confused with an organisation's workspace.
+- `lib/platform.ts` `requirePlatform(min)` 404s for non-platform users and redirects to `/platform/mfa` until the session is aal2. The database checks role and MFA again on every call.
+- Organisation suspension reuses the membership status that every existing check already uses, so no access function had to change.
+- Organisation hierarchy: Administrator = organisation superadmin; `lib/auth/role-templates.ts` seeds new roles through the existing `create_role` and `set_role_permissions`.
+- Plan for releases B–J: `docs/PLATFORM_PLAN.md`.
+
 ## 9. Houses (1.1.7)
 - A house is a `service_location`. Teams and staffing requirements hang off it. Shifts stay in the one shift engine (`shifts.service_location_id`), and coverage is calculated from them, so attendance, notifications and reporting keep working.
 - `/houses` and `/houses/[id]` (`src/app/(app)/houses`). Pure helpers are in `src/lib/houses.ts`.

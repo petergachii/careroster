@@ -125,3 +125,4 @@ A feature counts as done only when its tables, policies, database functions, val
 | 8 House teams and staffing (v1.1.7) | ✅ migration 0028; teams with history, requirements, coverage; see CHANGELOG |
 | 9 House roster (v1.1.8) | ✅ migration 0029; patterns, preview, publish, this/future/all changes; see CHANGELOG |
 | 10 Quality, security, upload speed (v1.1.9) | ✅ migration 0030; headers, rate limits, upload progress and fewer round trips, dashboards, accessibility; see CHANGELOG |
+| 11 Platform foundation (v1.2.0) | ✅ migrations 0031–0032; platform roles with MFA, organisations, suspension, platform audit, escalation fix, role templates |

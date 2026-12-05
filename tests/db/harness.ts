@@ -44,6 +44,18 @@ export async function asUser<T>(db: Db, userId: string, fn: (tx: Db) => Promise<
   });
 }
 
+/**
+ * Run as a signed-in user whose session passed MFA (JWT `aal` = aal2), the
+ * way Supabase sets `request.jwt.claims` for a verified TOTP session.
+ */
+export async function asUserMfa<T>(db: Db, userId: string, fn: (tx: Db) => Promise<T>, aal = "aal2"): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: userId, role: "authenticated", aal })]);
+    await tx.exec("set local role authenticated");
+    return fn(tx as unknown as Db);
+  });
+}
+
 /** Run as the anonymous (signed-out) role. */
 export async function asAnon<T>(db: Db, fn: (tx: Db) => Promise<T>): Promise<T> {
   return db.transaction(async (tx) => {

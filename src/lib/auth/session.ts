@@ -127,7 +127,14 @@ export async function requireSession() {
 export async function requireOrgSession() {
   const session = await getSession();
   if (!session) redirect("/login");
-  if (!session.active) redirect("/onboarding");
+  if (!session.active) {
+    // Members of an organisation the platform has suspended see a notice,
+    // not the "create your organisation" flow.
+    const supabase = await createClient();
+    const { data: suspended } = await supabase.rpc("my_suspended_organisations");
+    if (Array.isArray(suspended) && suspended.length > 0) redirect("/suspended");
+    redirect("/onboarding");
+  }
   return session as AppSession & { active: Membership };
 }
 

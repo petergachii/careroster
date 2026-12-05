@@ -10,6 +10,47 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.2.0 — Platform foundation (Release A) (5 Dec 2026)
+Assessment and plan for the platform expansion: `docs/PLATFORM_PLAN.md`.
+
+**Security fix (found during the assessment)**
+- **The gap:** someone with the "Users and access" permission could use the database API directly to move another member's membership, including an Administrator's, onto a different account, which then gained that access. The role rules only checked role and status changes.
+- **Now:**
+  - A membership's person and organisation can never be changed. This is enforced in the database for every caller.
+  - Signed-in users can only update a membership's status and role.
+  - The production audit log shows it was never used.
+
+**Platform administration** (`/platform`)
+- **Platform roles**: Superadmin, Support admin and Read-only admin.
+  - They're kept apart from organisation roles, can't be obtained through sign-up, invitations or any organisation role, and can't be read or changed through the API.
+  - The first superadmin is created once by the operator. After that, only a superadmin can grant or remove a role, always with a reason, and the last superadmin can't be removed.
+- **Authenticator app required**: every platform page and database function needs a session verified with a 6-digit code (TOTP MFA). The first visit walks through setting up the app.
+- **Overview**:
+  - Organisations (and how many are suspended), employees, participants, locations and houses, accounts, people signed in within 30 days, and storage by bucket.
+  - Recent platform events.
+  - Counts only: no employee or participant details.
+  - Subscriptions and revenue appear once billing exists; nothing is shown before there's real data.
+- **Organisations**: search by name or ABN, filter by status. Each organisation's page has its profile, statistics (members, administrators, employees, participants, locations, recent shifts, documents, roles, document storage) and platform history.
+- **Suspend and reactivate** (superadmin, reason required):
+  - Suspending pauses every member's access straight away; nothing is deleted.
+  - Members see an "Access paused" page instead of the "create an organisation" screen.
+  - Reactivating restores exactly the people who had access, so anyone the organisation had suspended itself stays suspended.
+  - It's recorded in the platform audit log and in the organisation's own audit log. Invitations can't be accepted while suspended.
+- **Platform audit log**: who, which role, which organisation, what, why and the outcome. It can't be edited, deleted or truncated by anyone, including code running with full database rights.
+- "Platform administration" appears in the account menu for platform admins only. Everyone else gets "Page not found" at `/platform`.
+
+**Organisation roles**
+- The built-in Administrator role is the **organisation superadmin** (labelled in Settings → Roles).
+- New role **templates**: Organisation admin, Operations manager and House manager. Find them under "Start from" when creating a role. They only include permissions the creator holds, and none includes role management.
+- A Payroll admin template arrives with the payroll features.
+
+Migrations 0031 (membership status) and 0032 (platform foundation). Tests:
+- 19 database tests: the escalation, MFA enforcement, role rules, bootstrap, suspension and reactivation, aggregate-only views, the append-only log;
+- 5 unit tests for the templates;
+- 6 more signed-out route checks.
+
+The test database's `auth.uid()` now matches Supabase's exactly.
+
 ## 1.1.9 — Quality, security and upload speed (5 Dec 2026)
 Audit and baseline: `docs/AUDIT-2026-12.md`. 27-point security review: `SECURITY-PROMPT.md`.
 
