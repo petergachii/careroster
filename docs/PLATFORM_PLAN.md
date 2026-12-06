@@ -83,12 +83,15 @@ They are created through the existing `create_role` and `set_role_permissions`, 
 | B | 1.2.1 | Just-in-time support sessions (read-only default, write with second approval, expiry, revocation, banner, organisation-visible log); three-organisation isolation test matrix over every tenant table, storage and RPCs |
 | C | 1.2.2 | Migration Centre: CSV/XLSX upload, parsing, mapping engine with confidence, templates, validation report and failed-row download, duplicate detection, staging → approve → import → reconcile; employees and participants |
 | D | 1.2.3 | Bulk employee document ZIP migration |
-| E | 1.2.4 | Houses, assignments, historical rosters and attendance (marked as imported, original authors and dates kept); rollback |
-| F | 1.2.5 | Integrations Centre, OAuth framework, encrypted tokens, Xero connect / tenant select / disconnect |
-| G | 1.2.6 | Payroll permissions and template; Xero employee matching; timesheet approval → earnings-rate mapping → preview → sync (no pay runs, no payments) |
-| H | 1.2.7 | Feature flags and release management |
-| I | 1.2.8 | Platform monitoring: storage, database size, integration and migration health, subscriptions once billing exists (no figures invented before then) |
-| J | 1.2.9 | Final hardening, performance, production validation |
+| — | 1.2.4 | (Shipped out of sequence) In-app document preview, `docs/DOCUMENT_PREVIEW.md` |
+| E | 1.2.5 | Houses, assignments, historical rosters and attendance (marked as imported, original authors and dates kept); rollback |
+| F | 1.2.6 | Integrations Centre, OAuth framework, encrypted tokens, Xero connect / tenant select / disconnect |
+| G | 1.2.7 | Payroll permissions and template; Xero employee matching; timesheet approval → earnings-rate mapping → preview → sync (no pay runs, no payments) |
+| H | 1.2.8 | Feature flags and release management |
+| I | 1.2.9 | Platform monitoring: storage, database size, integration and migration health, subscriptions once billing exists (no figures invented before then) |
+| J | 1.3.0 | Final hardening, performance, production validation |
+
+After J: HR Policies & Acknowledgement as 1.3.1–1.3.5 (`docs/POLICIES_PLAN.md`).
 
 ## 5. Compatibility risks
 
