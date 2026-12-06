@@ -10,6 +10,34 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.2.4 — In-app document preview (6 Dec 2026)
+**Preview is now the default way to open a document.** PDF, PNG and JPG files open inside CareRoster, on phone, tablet and desktop. Download is still there as a secondary action, wherever it was before and for the same people.
+- **One viewer for the whole app** (`components/document-preview`). It's used on employee documents (current and previous versions), My documents and the Documents expiry list (every row with a file). Participant and house documents will use the same component and endpoint contract when those modules store files (`docs/DOCUMENT_PREVIEW.md`).
+- **PDFs:**
+  - zoom (50–300%, fit to width; `+`, `-`, `0`) and page-by-page navigation;
+  - selectable text that screen readers can read;
+  - only pages near the screen are drawn, so a 300-page, 11.7 MB document opens in under a second.
+- **Every state is handled:**
+  - loading with real progress;
+  - errors offer Try again where retrying can help, otherwise Download;
+  - signed out, no access, empty file, password-protected, damaged, a file that isn't what its name says, and types that can't be previewed (Download only);
+  - an expired secure link is renewed once without you noticing.
+- **Security unchanged:**
+  - files stay in the private bucket, and the server checks access as you (RLS) before handing out a 5-minute signed link;
+  - the browser reads the file directly, without cookies or a referrer;
+  - nothing is cached or made public.
+- **Viewer choice:** Mozilla PDF.js 6.5, self-hosted, instead of Adobe PDF Embed API.
+  - Adobe needs a Client ID per domain, runs Adobe's script in our pages and sends usage data to Adobe.
+  - PDF.js runs on CareRoster's own domain with no outside calls, and the security policy stays as strict as before (WebAssembly off).
+  - The comparison is in `docs/DOCUMENT_PREVIEW.md`.
+- **Who opened it:** every preview and download is now recorded (downloads weren't before). People with View audit log see "Who opened it" under each document.
+
+Migration 0040 (`document_access_events`, `log_document_access`, `document_access_history`, `private.can_view_document`). Tests:
+- 5 database tests, including a check that the new access function agrees with the existing read policy for 56 user and document combinations;
+- 8 loader tests;
+- 2 browser tests;
+- browser runs at three screen sizes covering large and multi-page PDFs, images, expired links, two tabs at once, no access and every error state.
+
 ## 1.2.3 — Bulk employee document import (Release D) (5 Dec 2026)
 **Migration Centre → Import documents (ZIP)** brings certificates, checks and other employee documents across from another system in one archive.
 - **The archive stays on your computer.** The browser reads its file list; only the list is sent first, and later only the files you approve are uploaded, one at a time, straight into each employee's private folder with your own session.

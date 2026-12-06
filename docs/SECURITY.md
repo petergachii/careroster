@@ -6,6 +6,16 @@
 > assessment (for example a Privacy Impact Assessment) before you handle real
 > participant data.
 
+## 1.2.4 additions
+- **Document preview** keeps the existing model:
+  - private bucket; the record is read as the user (RLS) before a signed link is issued;
+  - inline links last 5 minutes, downloads 1 minute;
+  - the file is fetched by the browser without cookies or referrer and not cached;
+  - unauthorised and unknown IDs get 404.
+- **No third-party code:** PDF.js is served from CareRoster's origin. The CSP is unchanged (no `wasm-unsafe-eval`, no new origins).
+- **Viewer hardening:** WebAssembly decoders, XFA and scripting are off, and images are capped at 64 MP. PDF.js 6.x contains no `eval` (CVE-2024-4367 class). The file's first bytes must match its type before rendering.
+- **Access audit:** `document_access_events` records each preview and download through `log_document_access`. That function checks visibility with `private.can_view_document`, which is tested to agree with the `ed_select` policy for every user and document. The table is append-only and readable with `audit.view`.
+
 ## 1.2.3 additions
 - **Document archives** are never uploaded whole. The browser reads the directory with `lib/migration/zip.ts`:
   - limits are checked first (2 GB, 2,000 entries, 6 levels, 200 MB per entry for listing);

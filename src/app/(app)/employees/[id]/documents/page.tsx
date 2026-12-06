@@ -45,6 +45,7 @@ export default async function EmployeeDocumentsPage({ params }: PageProps<"/empl
           upload: can(session.active, "documents.upload"),
           review: can(session.active, "documents.review"),
           restricted: can(session.active, "documents.view_restricted"),
+          audit: can(session.active, "audit.view"),
           userId: session.userId,
         }}
       />

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
@@ -23,6 +24,20 @@ test.describe("signed-out visitors", () => {
       await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     });
   }
+
+  test("a document preview link can't be fetched without a session", async ({ request }) => {
+    const res = await request.get("/documents/00000000-0000-0000-0000-000000000000/preview", { maxRedirects: 0 });
+    expect([302, 303, 307, 308]).toContain(res.status());
+    expect(res.headers()["location"]).toContain("/login");
+  });
+
+  test("PDF.js runs from CareRoster's own origin, without WebAssembly, under the normal policy", async ({ request }) => {
+    const { version } = JSON.parse(readFileSync("node_modules/pdfjs-dist/package.json", "utf8")) as { version: string };
+    const res = await request.get(`/pdfjs/${version}/pdf.worker.min.mjs`);
+    expect(res.status()).toBe(200);
+    expect(res.headers()["cache-control"]).toContain("immutable");
+    expect(res.headers()["content-security-policy"]).not.toContain("wasm-unsafe-eval");
+  });
 
   test("an import's rows can't be downloaded without a session", async ({ request }) => {
     const res = await request.get("/settings/migration/00000000-0000-0000-0000-000000000000/rows", { maxRedirects: 0 });

@@ -13,7 +13,7 @@ import {
 } from "@/lib/documents";
 import { formatDate, formatDateTime } from "@/lib/format";
 import type { DocumentEvent } from "./data";
-import { DownloadLink, DraftActions, ReplaceButton, ReviewActions, UploadPanel } from "./document-actions";
+import { AccessHistory, DocumentFileActions, DraftActions, ReplaceButton, ReviewActions, UploadPanel } from "./document-actions";
 import type { Evidence } from "./upload-form";
 
 const EVENT_LABELS: Record<string, string> = {
@@ -37,6 +37,8 @@ export type WorkspaceAccess = {
   review: boolean;
   /** May see restricted categories. */
   restricted: boolean;
+  /** May see who opened each document (audit.view). */
+  audit?: boolean;
   userId: string;
 };
 
@@ -164,7 +166,7 @@ export function DocumentsWorkspace({
                       <p className="text-[oklch(0.45_0.1_70)]">New version requested: {d.replacement_reason}</p>
                     )}
                     <div className="flex flex-wrap items-center gap-2">
-                      <DownloadLink id={d.id} name={d.file_name} />
+                      <DocumentFileActions id={d.id} name={d.file_name} />
                       {d.status === "draft" && d.uploaded_by === access.userId && <DraftActions doc={d} />}
                       {/* Reviews happen on the employee's page; never on your own profile. */}
                       {access.review && !access.self && d.status !== "draft" && (
@@ -172,6 +174,7 @@ export function DocumentsWorkspace({
                       )}
                       {canReplace && <ReplaceButton doc={d} organisationId={organisationId} category={c} evidence={evidence} />}
                     </div>
+                    {access.audit && d.status !== "draft" && <AccessHistory id={d.id} />}
                     {docEvents.length > 0 && (
                       <details className="text-muted-foreground">
                         <summary className="flex cursor-pointer items-center gap-1 text-xs">
@@ -202,7 +205,9 @@ export function DocumentsWorkspace({
                             · replaced {formatDate(d.superseded_at?.slice(0, 10))}
                           </span>
                         </span>
-                        <DownloadLink id={d.id} name={d.file_name} />
+                        <span className="flex flex-wrap gap-2">
+                          <DocumentFileActions id={d.id} name={d.file_name} />
+                        </span>
                       </li>
                     ))}
                   </ul>

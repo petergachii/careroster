@@ -21,6 +21,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "playwright-report/**",
     "test-results/**",
+    // PDF.js files copied from node_modules at build time (scripts/copy-pdfjs-assets.mjs)
+    "public/pdfjs/**",
   ]),
 ]);
 

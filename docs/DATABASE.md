@@ -128,6 +128,14 @@ grants new tables to `anon` by default). Add a test in `tests/db/`.
 
 `shifts.category` is kept and set from the support type, so older code and exports still work.
 
+### Document access (0040, version 1.2.4)
+| Object | Purpose |
+|---|---|
+| `document_access_events` | Who previewed or downloaded which document and when; append-only; select with `audit.view`; no FK, so it survives deletion |
+| `private.can_view_document(id)` | The `ed_select` read rule as a function (tested against the policy) |
+| `log_document_access(doc, 'viewed' \| 'downloaded')` | Records access after checking visibility; repeats within a minute recorded once |
+| `document_access_history(doc, limit)` | Recent access with names, for `audit.view` holders who can see the document |
+
 ### Document import (0037–0039, version 1.2.3)
 | Object | Purpose |
 |---|---|

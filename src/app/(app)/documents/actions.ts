@@ -253,3 +253,13 @@ export async function saveDocumentCategory(_prev: ActionResult | undefined, form
   revalidatePath("/settings/documents");
   return { ok: true, message: "Category saved." };
 }
+
+/** Who opened a document (people with audit.view; the database checks both permission and access). */
+export async function documentAccessHistory(documentId: string): Promise<ActionResult & { rows?: { action: string; created_at: string; actor_name: string }[] }> {
+  await requirePermission("audit.view");
+  if (!/^[0-9a-f-]{36}$/.test(documentId)) return { error: "Document not found." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("document_access_history", { p_document: documentId, p_limit: 20 });
+  if (error) return { error: "Couldn't load the access history." };
+  return { ok: true, rows: (data ?? []) as { action: string; created_at: string; actor_name: string }[] };
+}

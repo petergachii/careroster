@@ -17,6 +17,7 @@ import {
   type ComplianceRow,
 } from "@/lib/documents";
 import { formatDate } from "@/lib/format";
+import { DocumentPreview } from "@/components/document-preview/document-preview";
 import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/page-header";
@@ -128,8 +129,17 @@ export default async function DocumentExpiryPage({ searchParams }: PageProps<"/d
                     </Link>
                   </TableCell>
                   <TableCell>
-                    {r.category_name}
-                    {r.replacement_requested && <span className="block text-xs text-muted-foreground">New version requested</span>}
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span>
+                        {r.category_name}
+                        {r.replacement_requested && <span className="block text-xs text-muted-foreground">New version requested</span>}
+                      </span>
+                      {r.document_id && (
+                        <DocumentPreview
+                          source={{ previewUrl: `/documents/${r.document_id}/preview`, downloadUrl: `/documents/${r.document_id}/file`, title: `${r.category_name} · ${r.employee_name}` }}
+                        />
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <StatusBadge tone={COMPLIANCE_TONES[r.state]}>{COMPLIANCE_LABELS[r.state]}</StatusBadge>

@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Check, Download, RefreshCw, Send, Trash2, X } from "lucide-react";
+import { Check, Download, Eye, RefreshCw, Send, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import type { DocumentCategory } from "@/lib/documents";
-import { deleteDraft, reviewDocument, submitDraft } from "./actions";
+import { DocumentPreview } from "@/components/document-preview/document-preview";
+import { deleteDraft, documentAccessHistory, reviewDocument, submitDraft } from "./actions";
 import { UploadDocumentForm, type Evidence } from "./upload-form";
 
 type Doc = { id: string; file_name: string; status: string; employee_id: string; category_id: string };
@@ -17,13 +18,54 @@ function report(r: { error?: string; message?: string }, ok: string): void {
   else toast.success(r.message ?? ok);
 }
 
-export function DownloadLink({ id, name }: { id: string; name: string }) {
+/** Preview (the default) and Download for one stored document; both go through the server's access checks. */
+export function DocumentFileActions({ id, name }: { id: string; name: string }) {
   return (
-    <Button asChild variant="outline" size="sm">
-      <a href={`/documents/${id}/file`} rel="noreferrer">
-        <Download /> Download<span className="sr-only"> {name}</span>
-      </a>
-    </Button>
+    <>
+      <DocumentPreview source={{ previewUrl: `/documents/${id}/preview`, downloadUrl: `/documents/${id}/file`, title: name }} />
+      <Button asChild variant="ghost" size="sm" className="min-h-11 sm:min-h-8">
+        <a href={`/documents/${id}/file`} rel="noreferrer">
+          <Download aria-hidden /> Download<span className="sr-only"> {name}</span>
+        </a>
+      </Button>
+    </>
+  );
+}
+
+/** Who opened this document and when (people with audit.view). Loaded when expanded. */
+export function AccessHistory({ id }: { id: string }) {
+  const [rows, setRows] = useState<{ action: string; created_at: string; actor_name: string }[] | null>(null);
+  const [error, setError] = useState(false);
+  return (
+    <details
+      className="text-muted-foreground"
+      onToggle={(e) => {
+        if (!(e.currentTarget as HTMLDetailsElement).open || rows) return;
+        documentAccessHistory(id).then((r) => (r.ok && r.rows ? setRows(r.rows) : setError(true)));
+      }}
+    >
+      <summary className="flex cursor-pointer items-center gap-1 text-xs">
+        <Eye className="size-3" aria-hidden /> Who opened it
+      </summary>
+      <div className="mt-2 border-l pl-3 text-xs">
+        {error ? (
+          <p>Couldn&apos;t load the access history.</p>
+        ) : rows === null ? (
+          <p>Loading…</p>
+        ) : rows.length === 0 ? (
+          <p>Nobody has opened it since access was recorded (6 Dec 2026).</p>
+        ) : (
+          <ol className="grid gap-1">
+            {rows.map((r, i) => (
+              <li key={i}>
+                {new Date(r.created_at).toLocaleString("en-AU", { dateStyle: "medium", timeStyle: "short" })} · {r.action === "viewed" ? "Previewed" : "Downloaded"} by{" "}
+                {r.actor_name}
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+    </details>
   );
 }
 
