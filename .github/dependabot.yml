@@ -1,5 +1,9 @@
 version: 2
 updates:
+  # Major versions need a planned migration (e.g. TypeScript 7 isn't yet
+  # supported by eslint-config-next), so only minor and patch updates are
+  # proposed automatically. CI tests them; Vercel doesn't deploy these
+  # branches (vercel.json), so they never run against production data.
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -8,7 +12,13 @@ updates:
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
