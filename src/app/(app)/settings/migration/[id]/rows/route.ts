@@ -24,6 +24,13 @@ export async function GET(_req: NextRequest, ctx: RouteContext<"/settings/migrat
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return new NextResponse("Sign in to download this file.", { status: 401 });
+  // Downloading imported personal data is a high-impact action: it needs a
+  // recent passkey check once passkeys apply to this person (the database
+  // decides; the app only reads the answer).
+  const { data: security } = await supabase.rpc("my_security_status");
+  if ((security as { step_up_required?: boolean } | null)?.step_up_required) {
+    return new NextResponse("Confirm it's you with your passkey (Settings → Migration Centre shows a Confirm button), then download again.", { status: 403 });
+  }
 
   const { data: batch } = await supabase.from("migration_batches").select("header, source_file_name, purged_at").eq("id", id).maybeSingle();
   if (!batch) return new NextResponse("Not found", { status: 404 });

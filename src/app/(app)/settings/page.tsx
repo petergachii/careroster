@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ClipboardCheck, DatabaseZap, FileBadge, FileText, ListChecks, MapPin, ShieldCheck, Users } from "lucide-react";
+import { ClipboardCheck, DatabaseZap, FileBadge, FileText, ListChecks, MapPin, ShieldCheck, Users, KeyRound } from "lucide-react";
 import { requireOrgSession } from "@/lib/auth/session";
 import { can, canAny, type Permission } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -19,6 +19,7 @@ export const metadata: Metadata = { title: "Organisation settings" };
 const LINKS: { href: string; label: string; icon: typeof Users; permission: Permission[] }[] = [
   { href: "/settings/users", label: "Users and invitations", icon: Users, permission: ["users.manage"] },
   { href: "/settings/roles", label: "Roles and permissions", icon: ShieldCheck, permission: ["roles.manage"] },
+  { href: "/settings/security", label: "Sign-in security", icon: KeyRound, permission: ["users.manage"] },
   { href: "/settings/support-types", label: "Support types", icon: ListChecks, permission: ["settings.manage"] },
   { href: "/settings/checklists", label: "Checklists", icon: ClipboardCheck, permission: ["checklists.manage"] },
   { href: "/settings/notes", label: "Progress notes", icon: FileText, permission: ["settings.manage"] },

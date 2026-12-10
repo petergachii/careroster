@@ -37,8 +37,35 @@ $$;
 create table auth.mfa_factors (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
+  friendly_name text,
   factor_type text not null default 'totp',
-  status text not null default 'unverified'
+  status text not null default 'unverified',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  last_challenged_at timestamptz
+);
+-- The parts of Supabase Auth's challenge and session tables that CareRoster
+-- reads (last use of a passkey; a person's own sessions; recovery).
+create table auth.mfa_challenges (
+  id uuid primary key default gen_random_uuid(),
+  factor_id uuid not null references auth.mfa_factors(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  verified_at timestamptz
+);
+create table auth.sessions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now(),
+  refreshed_at timestamp,
+  aal text,
+  user_agent text
+);
+create table auth.refresh_tokens (
+  id bigint generated always as identity primary key,
+  user_id varchar(255),
+  session_id uuid references auth.sessions(id) on delete cascade,
+  revoked boolean default false
 );
 
 grant usage on schema auth to anon, authenticated, service_role;

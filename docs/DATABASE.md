@@ -128,6 +128,11 @@ grants new tables to `anon` by default). Add a test in `tests/db/`.
 
 `shifts.category` is kept and set from the support type, so older code and exports still work.
 
+### Passkeys (0042–0043, version 1.2.6)
+- `0042`: notification type `security_notice` (enum value in its own migration).
+- `0043`: `public.organisation_security`, `private.platform_security`, `private.passkey_recoveries`; helpers `private.session_passkey_at`, `session_has_passkey`, `user_has_passkey`, `passkey_deadline`, `privileged_passkey_deadline`, `auth_policy_ok`, `privileged_auth_ok`, `platform_passkey_ok`, `step_up_required`, `is_step_up_request`; `public.pre_request_check` set as the PostgREST pre-request function; patched `has_permission`, `has_permission_unscoped`, `orgs_with_permission_unscoped`, `scoped_location_ids`, `require_platform`, `is_platform_admin`, `platform_whoami`; RPCs `my_security_status`, `my_security_overview`, `set_passkey_policy`, `org_passkey_coverage`, `start_passkey_recovery`, `platform_set_passkey_policy`, `platform_start_passkey_recovery`, `platform_security_settings`.
+- Rollback of the Data API gate alone: `alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';` (the in-database checks stay).
+
 ### Security fixes (0041, version 1.2.5)
 | Object | Purpose |
 |---|---|

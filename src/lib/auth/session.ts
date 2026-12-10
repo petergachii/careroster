@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { assuranceRedirect } from "@/lib/auth/security";
 import {
   can,
   isRole,
@@ -43,6 +44,10 @@ export const getSession = cache(async (): Promise<AppSession | null> => {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser(); // verified with the Auth server
   if (!auth.user) return null;
+  // Passkey / second-factor check first: after a deadline the database refuses
+  // the reads below until the session is verified.
+  const gate = await assuranceRedirect(supabase);
+  if (gate) redirect(gate);
 
   const [{ data: profile }, { data: rows }, { data: access }] =
     await Promise.all([
@@ -145,4 +150,15 @@ export async function requirePermission(permission: Permission) {
     throw new Error("You do not have permission to do that.");
   }
   return session;
+}
+
+/**
+ * Signed-in user only, without the passkey routing: for the pages that let
+ * someone verify or set up a passkey (they must work before that's done).
+ */
+export async function requireUser() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) redirect("/login");
+  return { userId: data.user.id, email: data.user.email ?? "" };
 }

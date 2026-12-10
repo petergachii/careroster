@@ -5,7 +5,7 @@ import { requireSession } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { PLATFORM_RANK, type PlatformRole } from "@/lib/platform-roles";
 
-export type PlatformAccess = { role: PlatformRole; mfaVerified: boolean };
+export type PlatformAccess = { role: PlatformRole; mfaVerified: boolean; passkeyOk: boolean };
 
 /**
  * The signed-in person's platform role, if any. Platform roles are separate
@@ -17,8 +17,8 @@ export const getPlatformAccess = cache(async (): Promise<PlatformAccess | null> 
   const supabase = await createClient();
   const { data } = await supabase.rpc("platform_whoami");
   if (!data) return null;
-  const d = data as { role: PlatformRole; mfa_verified: boolean };
-  return { role: d.role, mfaVerified: Boolean(d.mfa_verified) };
+  const d = data as { role: PlatformRole; mfa_verified: boolean; passkey_ok?: boolean };
+  return { role: d.role, mfaVerified: Boolean(d.mfa_verified), passkeyOk: d.passkey_ok !== false };
 });
 
 /**
@@ -31,6 +31,8 @@ export async function requirePlatform(min: PlatformRole = "platform_readonly_adm
   const access = await getPlatformAccess();
   if (!access || PLATFORM_RANK[access.role] < PLATFORM_RANK[min]) notFound();
   if (!access.mfaVerified) redirect("/platform/mfa");
+  // After the platform passkey date, an authenticator-app session isn't enough.
+  if (!access.passkeyOk) redirect("/verify?next=%2Fplatform");
   return { ...access, userId: session.userId, email: session.email };
 }
 

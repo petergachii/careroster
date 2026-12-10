@@ -10,6 +10,18 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.2.6 — Passkeys (11 Dec 2026)
+- **Password plus passkey for every account.** After the password, people confirm with a passkey on their phone, computer or security key (Face ID, Touch ID, Windows Hello, a device PIN or the key's PIN). The check happens on the device; CareRoster stores only the public key Supabase Auth keeps for the passkey.
+- **Organisations choose when passkeys become required** (Settings → Sign-in security): a date for high-access roles and a date for everyone, 1–30 days ahead, with notifications to everyone affected. Until a date arrives nothing changes. A coverage table shows who has set one up.
+- **Enforced by the database, not the screens.** After the date, the Data API refuses requests from sessions that weren't confirmed with a passkey, and high-access permissions, employee files and platform functions need one too.
+- **High-impact changes ask again.** Changing users, roles or permissions, settings, imports, audit access and document review need a passkey check from the last 15 minutes (5–60, set by the platform). A "Confirm with passkey" prompt appears on those pages.
+- **Sign-in and security page** for everyone (account menu): add and remove passkeys, see where you're signed in, sign out other devices, and recent security activity.
+- **Lost device:** an organisation administrator (or, if there isn't one who can help, CareRoster support) can reset someone's passkey with a reason. It removes the passkeys, ends every session, notifies the person and is logged; it grants no access.
+- **Platform staff** keep their authenticator app until a platform date, then need a passkey.
+- Authenticator-app codes still work as a second step until a passkey date applies.
+
+Migrations 0042–0043. Tests: 31 database tests for passkey enforcement, plus routing, banner and header tests.
+
 ## 1.2.5 — Security fixes (10 Dec 2026)
 - **Sign-in destinations are always on CareRoster.**
   - The `next` destination after sign-in, sign-up and email links is now parsed as a URL and kept only if it stays on this site.

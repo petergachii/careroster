@@ -6,6 +6,9 @@ import { Topbar } from "@/components/app-shell/topbar";
 import { MobileTabs } from "@/components/app-shell/mobile-tabs";
 import { logoUrl } from "@/lib/env";
 import { getPlatformAccess } from "@/lib/platform";
+import { getSecurityStatus } from "@/lib/auth/security";
+import { hasPrivilegedPermission } from "@/lib/auth/permissions";
+import { SecurityBanner } from "@/components/security/security-banner";
 
 /**
  * Everything in the app depends on who is signed in, so the authenticated
@@ -23,14 +26,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 async function AuthedShell({ children }: { children: React.ReactNode }) {
   const session = await requireOrgSession();
   const supabase = await createClient();
-  const [{ count }, platform] = await Promise.all([
+  const [{ count }, platform, security] = await Promise.all([
     supabase
       .from("notifications")
       .select("id", { count: "exact", head: true })
       .eq("organisation_id", session.active.organisationId)
       .is("read_at", null),
     getPlatformAccess(),
+    getSecurityStatus(),
   ]);
+  const privileged = hasPrivilegedPermission(session.active.permissions);
+  // The nearest deadline that applies to this person (privileged roles may have an earlier one).
+  const deadline = [security?.deadline, privileged ? security?.privileged_deadline : null].filter(Boolean).sort()[0] ?? null;
 
   return (
     <div className="flex h-svh overflow-hidden">
@@ -44,6 +51,11 @@ async function AuthedShell({ children }: { children: React.ReactNode }) {
           memberships={session.memberships}
           unreadCount={count ?? 0}
           platformAdmin={Boolean(platform)}
+        />
+        <SecurityBanner
+          deadline={deadline}
+          needsPasskey={Boolean(security && !security.has_passkey)}
+          stepUp={Boolean(security?.step_up_required && privileged)}
         />
         <main id="main" className="flex-1 overflow-y-auto">
           <div className="mx-auto w-full max-w-6xl p-4 sm:p-6 lg:p-8">{children}</div>

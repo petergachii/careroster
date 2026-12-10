@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import Link from "next/link";
-import { Building2, Check, ChevronsUpDown, LogOut, ShieldCheck } from "lucide-react";
+import { Building2, Check, ChevronsUpDown, KeyRound, LogOut, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -81,6 +81,12 @@ export function Topbar({
               <div className="truncate text-xs font-normal text-muted-foreground">{email}</div>
               <div className="mt-1 text-xs font-normal text-muted-foreground">{active.roleName}</div>
             </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/account/security">
+                <KeyRound /> Sign-in and security
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             {platformAdmin && (
               <>

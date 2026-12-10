@@ -104,3 +104,23 @@ export function toPermissions(
 ): Permission[] {
   return (values ?? []).filter(isPermission);
 }
+
+/**
+ * High-impact permissions (mirrors private.is_privileged_permission). Holders
+ * need a passkey sooner and confirm again for sensitive changes. The database
+ * enforces this; the app only uses it to show the right prompt.
+ */
+export const PRIVILEGED_PERMISSIONS = [
+  "users.manage",
+  "roles.manage",
+  "organisation.update",
+  "settings.manage",
+  "data.import",
+  "audit.view",
+  "documents.review",
+  "documents.configure",
+] as const satisfies readonly Permission[];
+
+export function hasPrivilegedPermission(permissions: readonly string[]) {
+  return PRIVILEGED_PERMISSIONS.some((p) => permissions.includes(p));
+}

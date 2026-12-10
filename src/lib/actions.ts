@@ -19,8 +19,10 @@ export const fieldErrors = (e: z.ZodError) =>
 /** Map a Postgres/PostgREST error to a message that is safe to show. */
 export function dbErrorMessage(error: { code?: string; message?: string } | null, fallback: string) {
   if (!error) return fallback;
+  if (error.code === "STEP_UP_REQUIRED") return "Confirm it's you with your passkey (use Confirm at the top of the page), then try again.";
+  if (error.code === "PASSKEY_REQUIRED") return "Verify with your passkey to continue.";
   // Messages raised deliberately by our functions (P0001/P0002/22023/23505/42501) are written for users.
-  if (["P0001", "P0002", "22023", "23505", "42501"].includes(error.code ?? "") && error.message && !/violates|constraint|relation/i.test(error.message)) {
+  if (["P0001", "P0002", "22023", "23505", "42501", "54000"].includes(error.code ?? "") && error.message && !/violates|constraint|relation/i.test(error.message)) {
     return error.message;
   }
   if (error.code === "23505") return "A record with these details already exists.";

@@ -11,6 +11,7 @@ const reason = z.string().trim().min(10, "Give a reason (at least 10 characters)
 /** Platform errors are written for people, except MFA, which sends them to verify. */
 function platformError(error: { code?: string; message?: string } | null, fallback: string) {
   if (error?.message?.includes("MFA_REQUIRED")) return "Verify with your authenticator app again, then retry.";
+  if (error?.code === "PASSKEY_REQUIRED" || error?.code === "STEP_UP_REQUIRED") return "Confirm it's you with your passkey, then try again.";
   if (error?.message === "Not authorised") return "Your platform role doesn't allow this.";
   if (error?.message?.includes("SUPPORT_SESSION_INACTIVE")) return "This support session has ended or expired. Start a new one.";
   return dbErrorMessage(error, fallback);
@@ -127,4 +128,38 @@ export async function supportAssignRole(input: { sessionId: string; membershipId
   if (error) return { error: platformError(error, "Couldn't change the role.") };
   revalidatePath(`/platform/support/${parsed.data.sessionId}`);
   return { ok: true, message: "Role changed. The organisation's administrators have been told." };
+}
+
+export async function setPlatformPasskeyPolicy(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  await requirePlatform("platform_superadmin");
+  const parsed = z
+    .object({
+      date: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/),
+      minutes: z.coerce.number().int().min(5, "The confirmation window must be 5 to 60 minutes.").max(60, "The confirmation window must be 5 to 60 minutes."),
+    })
+    .safeParse({ date: formData.get("date") ?? "", minutes: formData.get("minutes") });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the details." };
+  // Platform dates start at midnight UTC (platform staff work across time zones).
+  const from = parsed.data.date ? `${parsed.data.date}T00:00:00Z` : null;
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("platform_set_passkey_policy", { p_passkey_from: from, p_step_up_minutes: parsed.data.minutes });
+  if (error) return { error: platformError(error, "Couldn't save the platform passkey settings.") };
+  revalidatePath("/platform/security");
+  return { ok: true, message: "Saved." };
+}
+
+export async function platformResetPasskey(input: { email: string; reason: string; includeTotp: boolean }): Promise<ActionResult> {
+  await requirePlatform("platform_superadmin");
+  const parsed = z.object({ email: z.email().max(254), reason, includeTotp: z.boolean() }).safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the details." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("platform_start_passkey_recovery", {
+    p_email: parsed.data.email,
+    p_reason: parsed.data.reason,
+    p_include_totp: parsed.data.includeTotp,
+  });
+  if (error) return { error: platformError(error, "Couldn't reset the passkey.") };
+  const d = data as { factors_removed: number; sessions_ended: number };
+  revalidatePath("/platform/security");
+  return { ok: true, message: `Done: ${d.factors_removed} sign-in method${d.factors_removed === 1 ? "" : "s"} removed, ${d.sessions_ended} session${d.sessions_ended === 1 ? "" : "s"} ended.` };
 }

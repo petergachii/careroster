@@ -40,7 +40,12 @@ export async function signIn(_: FormState, formData: FormData): Promise<FormStat
       values: { email },
     };
   }
-  redirect(safeNextPath(formData.get("next")));
+  const next = safeNextPath(formData.get("next"));
+  // Password accepted: anyone with a passkey (or authenticator app) confirms
+  // with it next, keeping where they were going.
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") redirect(`/verify?next=${encodeURIComponent(next)}`);
+  redirect(next);
 }
 
 export async function signUp(_: FormState, formData: FormData): Promise<FormState> {

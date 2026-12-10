@@ -31,4 +31,6 @@ export const PLATFORM_ACTION_LABELS: Record<string, string> = {
   support_role_changed: "Support changed a member's role",
   support_session_ended: "Ended support session",
   support_session_ended_by_organisation: "Organisation ended support session",
+  passkey_policy_changed: "Changed platform passkey settings",
+  passkey_recovery: "Reset a person's passkey",
 };
