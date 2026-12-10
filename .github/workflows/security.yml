@@ -4,6 +4,8 @@ on:
   push:
     branches: ["**"]
   pull_request:
+  # Scheduled and manual runs scan the whole history; pushes scan new commits.
+  workflow_dispatch:
   schedule:
     - cron: "27 17 * * 1" # weekly, Tuesday 04:27 Sydney time
 
