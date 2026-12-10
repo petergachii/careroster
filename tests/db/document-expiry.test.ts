@@ -14,8 +14,12 @@ let cScreen: string, cFirstAid: string, cPolice: string, cOther: string;
 
 const one = async <T>(tx: Db, sql: string, p: unknown[] = []) => (await tx.query<T>(sql, p)).rows[0];
 const as = <T>(user: string, sql: string, p: unknown[] = []) => asUser(db, user, async (tx) => (await tx.query<T>(sql, p)).rows);
+// Days relative to "today" in the organisation's time zone, as the database counts them
+// (a UTC date is a day behind Melbourne for part of every day).
 const day = (offset: number) => {
-  const d = new Date(Date.now() + offset * 86_400_000);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Melbourne" }).format(new Date());
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + offset);
   return d.toISOString().slice(0, 10);
 };
 type Row = { employee_id: string; category_id: string; document_id: string | null; state: string; days_left: number | null };
