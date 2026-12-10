@@ -87,6 +87,33 @@ test.describe("invitation journey (signed out)", () => {
   });
 });
 
+// Security audit 10 Dec 2026, F-01. Browsers drop tab/CR/LF from URLs, so
+// "/<tab>/evil.example" used to become "//evil.example" after sign-in.
+const REDIRECT_PAYLOADS = ["/\t/evil.example", "/\n/evil.example", "/\r\n/evil.example", "/%09/evil.example", "/\\evil.example", "//evil.example", "https://evil.example"];
+
+test.describe("redirect targets stay on CareRoster", () => {
+  for (const payload of REDIRECT_PAYLOADS) {
+    test(`an email link can't send people to another site (${JSON.stringify(payload)})`, async ({ request }) => {
+      const res = await request.get(`/auth/confirm?token_hash=bogus&type=email&next=${encodeURIComponent(payload)}`, { maxRedirects: 0 });
+      expect([302, 303, 307, 308]).toContain(res.status());
+      const location = new URL(res.headers()["location"], "http://localhost");
+      expect(location.pathname).toBe("/login");
+      expect(location.host).not.toContain("evil");
+      expect(location.searchParams.get("next")).toBe("/dashboard");
+    });
+
+    test(`the sign-in form carries only a safe destination (${JSON.stringify(payload)})`, async ({ page }) => {
+      await page.goto(`/login?next=${encodeURIComponent(payload)}`);
+      await expect(page.locator('input[name="next"]')).toHaveValue("/dashboard");
+    });
+  }
+
+  test("a genuine destination is kept", async ({ page }) => {
+    await page.goto(`/login?next=${encodeURIComponent("/invite/abc123")}`);
+    await expect(page.locator('input[name="next"]')).toHaveValue("/invite/abc123");
+  });
+});
+
 test.describe("authentication forms", () => {
   test("sign-up rejects a weak password before contacting the server", async ({ page }) => {
     await page.goto("/signup");

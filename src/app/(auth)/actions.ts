@@ -104,6 +104,17 @@ export async function resetPassword(_: FormState, formData: FormData): Promise<F
           : "Your reset link has expired. Request a new one.",
     };
   }
+  // A new password must end every other session (a stolen session would
+  // otherwise survive the reset). This session stays signed in.
+  const revoked = await supabase.auth.signOut({ scope: "others" });
+  await supabase.rpc("record_account_security_event", { p_kind: "password_changed" });
+  if (revoked.error) {
+    console.error(JSON.stringify({ event: "password_change_signout_others_failed" }));
+    return {
+      error:
+        "Your password was changed, but we couldn't sign out your other devices. Sign out, sign in again and change your password once more.",
+    };
+  }
   redirect("/dashboard");
 }
 

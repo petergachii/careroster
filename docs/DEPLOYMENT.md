@@ -53,7 +53,7 @@ Platform administration (1.2.0):
 Configuration actions from the 1.1.9 review (see `SECURITY-PROMPT.md`):
 - **Supabase → Authentication → Password security:** turn on leaked-password protection.
 - **Supabase → Authentication → Email:** confirm the email OTP expiry is 3600 seconds or less.
-- **Vercel → Environment variables (recommended):** add `RATE_LIMIT_SECRET`, a long random value marked *Sensitive*, for Production and Preview only. This makes rate-limit keys HMACs that nobody outside the server can compute. Existing variables are unaffected. Counters simply restart when it's added.
+- **Vercel → Environment variables: `RATE_LIMIT_SECRET` (required for production).** A random value of at least 32 characters, marked *Sensitive*, for Production (and Preview if previews take sign-ins). Generate it on your own computer, for example `openssl rand -base64 48`; never paste it into chat or commit it. Without it each server instance uses its own random key, so attempts are counted per instance (weaker). Counters restart when it's added.
 
 Reading upload timings in production: Vercel → Logs, search `document_upload`. `transfer_ms` is the browser-to-storage time; `server_ms` and `steps` are the save.
 

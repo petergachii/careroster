@@ -1,23 +1,15 @@
 import "server-only";
-import { createHash, createHmac } from "node:crypto";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { RATE_RULES, type RateAction } from "@/lib/rate-rules";
+import { rateKey } from "@/lib/rate-key";
+
+export { rateKey };
 
 /** The visitor's IP as Vercel reports it (Vercel overwrites these headers, so they can't be spoofed there). */
 export async function clientIp(): Promise<string> {
   const h = await headers();
   return (h.get("x-real-ip") || h.get("x-forwarded-for")?.split(",")[0] || "unknown").trim().toLowerCase();
-}
-
-/**
- * Hash for a rate-limit bucket. With RATE_LIMIT_SECRET set (recommended) the
- * key is an HMAC, so nobody outside the server can work out a person's key.
- */
-export function rateKey(...parts: string[]) {
-  const data = parts.map((p) => p.trim().toLowerCase()).join("|");
-  const secret = process.env.RATE_LIMIT_SECRET;
-  return secret ? createHmac("sha256", secret).update(data).digest("hex") : createHash("sha256").update(data).digest("hex");
 }
 
 /**

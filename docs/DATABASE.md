@@ -128,6 +128,13 @@ grants new tables to `anon` by default). Add a test in `tests/db/`.
 
 `shifts.category` is kept and set from the support type, so older code and exports still work.
 
+### Security fixes (0041, version 1.2.5)
+| Object | Purpose |
+|---|---|
+| `private.audit_evidence_immutable()` + triggers | `audit_logs` and `security_events` refuse UPDATE, DELETE and TRUNCATE |
+| `private.complete_invitation` (replaced) | Also requires the account's email to match the invitation and be verified |
+| `record_account_security_event(kind)` | Records a security event for the signed-in user (`password_changed`); one per minute |
+
 ### Document access (0040, version 1.2.4)
 | Object | Purpose |
 |---|---|

@@ -10,6 +10,24 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.2.5 — Security fixes (10 Dec 2026)
+- **Sign-in destinations are always on CareRoster.**
+  - The `next` destination after sign-in, sign-up and email links is now parsed as a URL and kept only if it stays on this site.
+  - Control characters (tab, CR, LF), backslashes and encoded equivalents are refused; anything else falls back to the dashboard.
+- **Rate-limit keys are always HMAC-SHA256.** Without `RATE_LIMIT_SECRET`, each server instance uses a random key and logs a warning, instead of falling back to a plain hash. Setting the secret (`docs/DEPLOYMENT.md`) keeps counts shared across instances.
+- **Changing your password signs out your other devices.** The change is recorded as a security event.
+- **Accepting an invitation always needs a verified email that matches the invitation**, on every path (link or invitation list).
+- **Audit records can't be changed or deleted.** `audit_logs` and `security_events` now refuse UPDATE, DELETE and TRUNCATE for every database role, as platform audit events already did.
+- **CI:**
+  - least-privilege workflow permissions;
+  - actions pinned to commit SHAs;
+  - `npm audit` (fails on high or critical);
+  - a CycloneDX SBOM kept for 90 days;
+  - a gitleaks history scan and CodeQL analysis in a separate workflow;
+  - Dependabot for npm and GitHub Actions.
+
+Migration 0041. Tests: 17 database tests, 22 redirect unit tests, 4 rate-key tests, 3 password-change tests, 15 browser tests that send the attack strings to the running app.
+
 ## 1.2.4 — In-app document preview (6 Dec 2026)
 **Preview is now the default way to open a document.** PDF, PNG and JPG files open inside CareRoster, on phone, tablet and desktop. Download is still there as a secondary action, wherever it was before and for the same people.
 - **One viewer for the whole app** (`components/document-preview`). It's used on employee documents (current and previous versions), My documents and the Documents expiry list (every row with a file). Participant and house documents will use the same component and endpoint contract when those modules store files (`docs/DOCUMENT_PREVIEW.md`).

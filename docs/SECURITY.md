@@ -6,6 +6,14 @@
 > assessment (for example a Privacy Impact Assessment) before you handle real
 > participant data.
 
+## 1.2.5 additions
+- **Redirects:** `safeNextPath` resolves the destination against a fixed origin and returns only the path, query and fragment. Control characters, backslashes and their percent-encoded forms are refused before and after decoding. The sign-in and sign-up pages also clean the value before it reaches the form.
+- **Rate-limit keys:** always HMAC-SHA256 (`src/lib/rate-key.ts`). With `RATE_LIMIT_SECRET` (32+ characters) the key is shared by every instance; without it, a random per-instance key. A plain hash, which anyone could reproduce, is never used.
+- **Sessions:** a password change ends every other session (`signOut({ scope: "others" })`) and records `password_changed` in `private.security_events` through `record_account_security_event`, which only accepts known kinds for the signed-in user.
+- **Invitations:** `private.complete_invitation`, the step every acceptance path ends in, requires the account's email to match the invitation and to be verified.
+- **Append-only evidence:** triggers refuse UPDATE, DELETE and TRUNCATE on `public.audit_logs` and `private.security_events` for every role. Only a superuser disabling triggers could bypass this.
+- **Supply chain:** see `.github/workflows/security.yml` and `.github/dependabot.yml`.
+
 ## 1.2.4 additions
 - **Document preview** keeps the existing model:
   - private bucket; the record is read as the user (RLS) before a signed link is issued;

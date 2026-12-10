@@ -25,10 +25,33 @@ export const resetPasswordSchema = z
   .object({ password: passwordSchema, confirm: z.string() })
   .refine((v) => v.password === v.confirm, { message: "Passwords do not match", path: ["confirm"] });
 
-/** Only allow redirects to same-site relative paths (prevents open redirects). */
+// Control characters (browsers silently remove tab, CR and LF from URLs, so
+// "/<tab>/evil.example" becomes "//evil.example") and backslashes (treated
+// as "/"). Checked on the raw value and once percent-decoded.
+const UNSAFE_URL_CHARS = /[\u0000-\u001F\u007F\\]/;
+const SAFE_BASE = "https://careroster.invalid";
+
+/**
+ * A path on this site to go to after signing in, or `fallback`. Only the
+ * path, query and fragment of a same-origin URL are ever returned, so the
+ * result can't send anyone to another site, whatever the input.
+ */
 export function safeNextPath(next: unknown, fallback = "/dashboard"): string {
-  if (typeof next !== "string" || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) {
+  if (typeof next !== "string" || next.length === 0 || next.length > 2048) return fallback;
+  if (!next.startsWith("/") || next.startsWith("//") || UNSAFE_URL_CHARS.test(next)) return fallback;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(next);
+  } catch {
     return fallback;
   }
-  return next;
+  if (decoded.startsWith("//") || UNSAFE_URL_CHARS.test(decoded)) return fallback;
+  let url: URL;
+  try {
+    url = new URL(next, SAFE_BASE);
+  } catch {
+    return fallback;
+  }
+  if (url.origin !== SAFE_BASE) return fallback;
+  return url.pathname + url.search + url.hash;
 }
