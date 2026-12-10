@@ -104,6 +104,21 @@
   100% { box-shadow: 0 0 0 10px color-mix(in oklch, var(--success) 0%, transparent); }
 }
 
+/* New-notification bell: one short swing, only when a new notification arrives
+   (never for old unread ones on page load). Skipped when motion is reduced;
+   the badge count and the announcement still change. */
+@keyframes bell-ring {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(14deg); }
+  30% { transform: rotate(-12deg); }
+  45% { transform: rotate(8deg); }
+  60% { transform: rotate(-5deg); }
+  75% { transform: rotate(2deg); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bell-ring { animation: bell-ring 0.9s ease-in-out 1; transform-origin: 50% 10%; }
+}
+
 /* Upload progress bar in the theme colours. */
 progress.upload-progress {
   appearance: none;

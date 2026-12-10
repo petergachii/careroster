@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ClipboardCheck, DatabaseZap, FileBadge, FileText, ListChecks, MapPin, ShieldCheck, Users, KeyRound } from "lucide-react";
 import { requireOrgSession } from "@/lib/auth/session";
-import { can, canAny, type Permission } from "@/lib/auth/permissions";
+import { can, canAny } from "@/lib/auth/permissions";
 import { createClient } from "@/lib/supabase/server";
-import { SETTINGS_PERMISSIONS } from "@/components/app-shell/nav";
+import { SETTINGS_LINKS, SETTINGS_PERMISSIONS } from "@/components/app-shell/nav";
 import { logoUrl } from "@/lib/env";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -16,18 +15,7 @@ import { AttendanceLocationSetting } from "./attendance-setting";
 
 export const metadata: Metadata = { title: "Organisation settings" };
 
-const LINKS: { href: string; label: string; icon: typeof Users; permission: Permission[] }[] = [
-  { href: "/settings/users", label: "Users and invitations", icon: Users, permission: ["users.manage"] },
-  { href: "/settings/roles", label: "Roles and permissions", icon: ShieldCheck, permission: ["roles.manage"] },
-  { href: "/settings/security", label: "Sign-in security", icon: KeyRound, permission: ["users.manage"] },
-  { href: "/settings/support-types", label: "Support types", icon: ListChecks, permission: ["settings.manage"] },
-  { href: "/settings/checklists", label: "Checklists", icon: ClipboardCheck, permission: ["checklists.manage"] },
-  { href: "/settings/notes", label: "Progress notes", icon: FileText, permission: ["settings.manage"] },
-  { href: "/settings/locations", label: "Locations", icon: MapPin, permission: ["settings.manage"] },
-  { href: "/settings/documents", label: "Document categories", icon: FileBadge, permission: ["documents.configure"] },
-  { href: "/settings/migration", label: "Migration Centre", icon: DatabaseZap, permission: ["data.import"] },
-  { href: "/settings/platform-access", label: "Platform support access", icon: ShieldCheck, permission: ["audit.view", "users.manage"] },
-];
+
 
 export default async function SettingsPage() {
   const session = await requireOrgSession();
@@ -50,7 +38,7 @@ export default async function SettingsPage() {
         crumbs={[{ label: "Settings" }]}
         actions={
           <div className="flex flex-wrap gap-2">
-            {LINKS.filter((l) => canAny(session.active, l.permission)).map(({ href, label, icon: Icon }) => (
+            {SETTINGS_LINKS.filter((l) => l.permission === null || canAny(session.active, l.permission)).map(({ href, label, icon: Icon }) => (
               <Button key={href} asChild variant="outline">
                 <Link href={href}>
                   <Icon /> {label}

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Bell } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { bellReducer } from "./bell-state";
 
 /**
  * Unread badge that updates live. Supabase Realtime applies the
@@ -15,14 +16,22 @@ import { Button } from "@/components/ui/button";
  */
 export function NotificationBell({ userId, organisationId, initialCount }: { userId: string; organisationId: string; initialCount: number }) {
   const router = useRouter();
-  const [extra, setExtra] = useState(0);
+  const pathname = usePathname();
+  const onNotificationsPage = pathname === "/notifications" || pathname.startsWith("/notifications/");
+  const [state, dispatch] = useReducer(bellReducer, { extra: 0, ring: 0 });
   const [base, setBase] = useState(initialCount);
   // Reset live additions when the server sends a fresh count (e.g. after marking read).
   if (base !== initialCount) {
     setBase(initialCount);
-    setExtra(0);
+    dispatch({ type: "server-count" });
   }
-  const count = initialCount + extra;
+  const count = initialCount + state.extra;
+  // Read inside the realtime callback without resubscribing on every navigation.
+  const onPageRef = useRef(onNotificationsPage);
+  useEffect(() => {
+    onPageRef.current = onNotificationsPage;
+    if (onNotificationsPage) dispatch({ type: "viewed" });
+  }, [onNotificationsPage]);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,7 +48,7 @@ export function NotificationBell({ userId, organisationId, initialCount }: { use
           (payload) => {
             const n = payload.new as { organisation_id: string; title: string; body: string | null };
             if (n.organisation_id !== organisationId) return;
-            setExtra((x) => x + 1);
+            dispatch({ type: "live-insert", onNotificationsPage: onPageRef.current });
             toast(n.title, { description: n.body ?? undefined, action: { label: "View", onClick: () => router.push("/notifications") } });
             router.refresh();
           },
@@ -60,7 +69,10 @@ export function NotificationBell({ userId, organisationId, initialCount }: { use
   return (
     <Button asChild variant="ghost" size="icon" className="relative">
       <Link href="/notifications" aria-label={`Notifications, ${count} unread`} title="Notifications">
-        <Bell />
+        {/* Re-keyed for each new arrival so the short swing plays once per notification. */}
+        <span key={state.ring} className={state.ring > 0 ? "bell-ring inline-flex" : "inline-flex"} aria-hidden>
+          <Bell />
+        </span>
         {count > 0 && (
           <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-destructive px-1 text-[10px] leading-4 font-semibold text-white">
             {count > 99 ? "99+" : count}

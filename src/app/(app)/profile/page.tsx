@@ -7,7 +7,7 @@ import { CheckBadge, ExpiryBadge } from "@/components/check-badge";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { FileBadge } from "lucide-react";
+import { FileBadge, KeyRound } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ContactForm } from "./contact-form";
 
@@ -29,7 +29,17 @@ export default async function ProfilePage() {
 
   return (
     <>
-      <PageHeader title="My profile" crumbs={[{ label: "Profile" }]} />
+      <PageHeader
+        title="My profile"
+        crumbs={[{ label: "Profile" }]}
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/account/security">
+              <KeyRound /> Sign-in and security
+            </Link>
+          </Button>
+        }
+      />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>

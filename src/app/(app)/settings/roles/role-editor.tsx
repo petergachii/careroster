@@ -12,13 +12,9 @@ import { FormField } from "@/components/ui/form-field";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FormFeedback, SubmitButton, fieldError } from "@/components/form-bits";
-import { canAny, type Permission } from "@/lib/auth/permissions";
+import type { Permission } from "@/lib/auth/permissions";
 import { groupByModule, type PermissionInfo } from "@/lib/auth/role-utils";
-import {
-  CURRENT_STAGE,
-  NAV_ITEMS,
-  WORKER_TABS,
-} from "@/components/app-shell/nav";
+import { visibleNav, WORKER_TABS } from "@/components/app-shell/nav";
 import {
   createRole,
   duplicateRole,
@@ -470,11 +466,7 @@ function RolePreview({
   catalogue: PermissionInfo[];
 }) {
   const holder = { permissions };
-  const menu = NAV_ITEMS.filter(
-    (i) =>
-      i.stage <= CURRENT_STAGE &&
-      (i.permission === null || canAny(holder, i.permission)),
-  );
+  const menu = visibleNav(holder.permissions);
   const can = catalogue.filter((p) => permissions.includes(p.key));
   const worker = baseRole === "support_worker";
   return (
@@ -507,14 +499,24 @@ function RolePreview({
       <div className="grid gap-1.5 text-sm">
         <p className="font-medium">Menu</p>
         <ul className="grid gap-1">
-          {menu.map(({ href, label, icon: Icon }) => (
-            <li
-              key={href}
-              className="flex items-center gap-2 text-muted-foreground"
-            >
-              <Icon className="size-4" aria-hidden /> {label}
-            </li>
-          ))}
+          {menu.map((e) => {
+            const Icon = e.icon;
+            return (
+              <li
+                key={e.kind === "link" ? e.href : e.id}
+                className="grid gap-0.5 text-muted-foreground"
+              >
+                <span className="flex items-center gap-2">
+                  <Icon className="size-4" aria-hidden /> {e.label}
+                </span>
+                {e.kind === "group" && (
+                  <span className="pl-6 text-xs">
+                    {e.children.map((c) => c.label).join(", ")}
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </div>
       <div className="grid gap-1.5 text-sm">

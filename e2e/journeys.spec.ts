@@ -61,3 +61,60 @@ test("support worker sees their own areas and not management pages", async ({ pa
   await page.goto("/employees");
   await expect(page).toHaveURL(/\/dashboard/);
 });
+
+test("sidebar groups expand, keep the current page open, and follow permissions", async ({ page }) => {
+  await signIn(page, env.E2E_ADMIN_EMAIL!, env.E2E_ADMIN_PASSWORD!);
+  const nav = page.getByRole("navigation", { name: "Main" });
+  const narrow = (page.viewportSize()?.width ?? 1200) < 768;
+  const openMenu = async () => {
+    if (narrow) await page.getByRole("button", { name: "Open navigation" }).click();
+  };
+
+  // Every submenu item opens its existing page.
+  const groups: Record<string, [string, RegExp][]> = {
+    Houses: [["All houses", /\/houses$/], ["Participants", /\/participants$/], ["Progress notes", /\/notes$/], ["Incidents", /\/incidents$/], ["Complaints", /\/complaints$/], ["Feedback", /\/feedback$/]],
+    Workforce: [["Employees", /\/employees$/], ["Policies", /\/policies$/], ["Leave & availability", /\/availability$/], ["Staff documents", /\/documents$/]],
+    Settings: [["Users & permissions", /\/settings\/users$/], ["Organisation", /\/settings$/]],
+  };
+  for (const [group, items] of Object.entries(groups)) {
+    for (const [label, url] of items) {
+      await openMenu();
+      const toggle = nav.getByRole("button", { name: group });
+      if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+      await nav.getByRole("link", { name: new RegExp(`^${label.replace(/[&]/g, "\\$&")}`) }).click();
+      await expect(page).toHaveURL(url);
+      // After a refresh the group holding the page is still open and the item is marked current.
+      await page.reload();
+      await openMenu();
+      await expect(nav.getByRole("button", { name: group })).toHaveAttribute("aria-expanded", "true");
+      await expect(nav.getByRole("link", { name: new RegExp(`^${label.replace(/[&]/g, "\\$&")}`) })).toHaveAttribute("aria-current", "page");
+      if (narrow) await page.keyboard.press("Escape");
+    }
+  }
+
+  // Collapse and expand with the keyboard.
+  await page.goto("/dashboard");
+  await openMenu();
+  const houses = nav.getByRole("button", { name: "Houses" });
+  await houses.focus();
+  await page.keyboard.press("Enter");
+  await expect(houses).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Enter");
+  await expect(houses).toHaveAttribute("aria-expanded", "false");
+
+  // Notifications live behind the bell, not in the sidebar.
+  await expect(nav.getByRole("link", { name: "Notifications" })).toHaveCount(0);
+  if (narrow) await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: /^Notifications, \d+ unread/ }).click();
+  await expect(page).toHaveURL(/\/notifications$/);
+});
+
+test("support workers don't see management menus, and direct links stay protected", async ({ page }) => {
+  await signIn(page, env.E2E_WORKER_EMAIL!, env.E2E_WORKER_PASSWORD!);
+  if ((page.viewportSize()?.width ?? 1200) < 768) await page.getByRole("button", { name: "Open navigation" }).click();
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("button", { name: "Settings" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Employees" })).toHaveCount(0);
+  await page.goto("/settings/users");
+  await expect(page).not.toHaveURL(/\/settings\/users$/);
+});

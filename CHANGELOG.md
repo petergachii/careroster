@@ -10,6 +10,15 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.2.7 — Simpler navigation (11 Dec 2026)
+- **Grouped sidebar.** Dashboard, Roster, My shifts, then expandable **Houses** (All houses, Participants, Progress notes, Incidents, Complaints, Feedback), **Workforce** (Employees, Policies, Leave & availability, Staff documents), My profile, and expandable **Settings** (Organisation, Users & permissions and every settings section).
+- Groups open and close from their header. The group holding the current page stays open after a refresh or a direct link, and the current page is marked. Your open/closed choices are remembered on this device. Works with the keyboard and screen readers. The phone drawer closes with Escape or the backdrop.
+- **Notifications are reached from the bell** in the top bar (and the Alerts tab on phones for support workers), not the sidebar. When a new notification arrives, the bell gives one short swing. It doesn't swing for notifications that were already unread, and it doesn't move at all if your device asks for reduced motion.
+- **Leave & availability** is the existing Availability page (availability, leave requests and approvals). **Staff documents** is the existing Document expiry page. No routes changed.
+- **Incidents, Complaints, Feedback and Policies** are listed and marked "Soon". Their pages say plainly that the module isn't built yet and what it will do. They hold no records.
+- My profile links to Sign-in and security (passkeys).
+- Menus follow each person's permissions as before; every page and database call still checks permissions on its own.
+
 ## 1.2.6 — Passkeys (11 Dec 2026)
 - **Password plus passkey for every account.** After the password, people confirm with a passkey on their phone, computer or security key (Face ID, Touch ID, Windows Hello, a device PIN or the key's PIN). The check happens on the device; CareRoster stores only the public key Supabase Auth keeps for the passkey.
 - **Organisations choose when passkeys become required** (Settings → Sign-in security): a date for high-access roles and a date for everyone, 1–30 days ahead, with notifications to everyone affected. Until a date arrives nothing changes. A coverage table shows who has set one up.

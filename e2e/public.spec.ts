@@ -13,7 +13,7 @@ const PROTECTED = [
   "/platform/admins",
   "/platform/audit",
   "/platform/mfa",
-  "/suspended","/dashboard", "/roster", "/participants", "/employees", "/my-shifts", "/notifications", "/profile", "/notes", "/settings/users", "/settings/checklists", "/settings/notes", "/settings/support-types", "/settings/locations", "/settings/roles", "/invitations", "/settings/documents", "/profile/documents", "/houses", "/houses/00000000-0000-0000-0000-000000000000", "/houses/00000000-0000-0000-0000-000000000000/roster", "/documents", "/employees/00000000-0000-0000-0000-000000000000/documents", "/documents/00000000-0000-0000-0000-000000000000/file", "/verify", "/account/security", "/settings/security", "/platform/security"];
+  "/suspended","/dashboard", "/roster", "/participants", "/employees", "/my-shifts", "/notifications", "/profile", "/notes", "/settings/users", "/settings/checklists", "/settings/notes", "/settings/support-types", "/settings/locations", "/settings/roles", "/invitations", "/settings/documents", "/profile/documents", "/houses", "/houses/00000000-0000-0000-0000-000000000000", "/houses/00000000-0000-0000-0000-000000000000/roster", "/documents", "/employees/00000000-0000-0000-0000-000000000000/documents", "/documents/00000000-0000-0000-0000-000000000000/file", "/verify", "/account/security", "/settings/security", "/platform/security", "/incidents", "/complaints", "/feedback", "/policies"];
 
 test.describe("signed-out visitors", () => {
   for (const path of PROTECTED) {
