@@ -128,6 +128,13 @@ grants new tables to `anon` by default). Add a test in `tests/db/`.
 
 `shifts.category` is kept and set from the support type, so older code and exports still work.
 
+### Removing an employee (0044, version 1.2.8)
+- `employees`: `removed_at`, `removed_by`, `purge_after`, `purged_at`. Trigger `employees_removed_guard` makes a removed record read-only, except for the scheduled anonymisation. `refuse_removed_employee` triggers stop new shifts, documents, house links, availability, notes or attendance being attached to a removed employee.
+- `public.employee_removal_preview`, `public.remove_employee`: see the CHANGELOG for behaviour. The function needs `users.manage` and is on the step-up list.
+- `private.storage_purge_queue`, plus the storage policy "employee documents: remove purged". `public.pending_storage_purge` and `public.complete_storage_purge` let the app delete the files through the Storage API (direct deletes from `storage.objects` aren't allowed).
+- `private.purge_removed_employees()`: runs daily at 16:50 UTC through pg_cron and anonymises removed records once `purge_after` has passed.
+- `private.audit_row()`: also redacts values when `careroster.audit_redact` is on for the transaction.
+
 ### Passkeys (0042–0043, version 1.2.6)
 - `0042`: notification type `security_notice` (enum value in its own migration).
 - `0043`: `public.organisation_security`, `private.platform_security`, `private.passkey_recoveries`; helpers `private.session_passkey_at`, `session_has_passkey`, `user_has_passkey`, `passkey_deadline`, `privileged_passkey_deadline`, `auth_policy_ok`, `privileged_auth_ok`, `platform_passkey_ok`, `step_up_required`, `is_step_up_request`; `public.pre_request_check` set as the PostgREST pre-request function; patched `has_permission`, `has_permission_unscoped`, `orgs_with_permission_unscoped`, `scoped_location_ids`, `require_platform`, `is_platform_admin`, `platform_whoami`; RPCs `my_security_status`, `my_security_overview`, `set_passkey_policy`, `org_passkey_coverage`, `start_passkey_recovery`, `platform_set_passkey_policy`, `platform_start_passkey_recovery`, `platform_security_settings`.

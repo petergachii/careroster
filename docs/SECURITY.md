@@ -6,6 +6,10 @@
 > assessment (for example a Privacy Impact Assessment) before you handle real
 > participant data.
 
+## 1.2.8 additions
+- **Removing an employee:** revokes access in the database in one transaction: the membership, the employee–login link, invitations and notifications, and sessions when they belong to no other organisation. It needs `users.manage`, a fresh passkey check once passkeys apply, a reason and a typed confirmation. The existing guards still apply: the last-administrator guard, and the rule that a location-scoped administrator can't remove someone with wider access.
+- Removed records are read-only and refuse new links. Files are deleted through the Storage API from a queue that only `users.manage` holders of that organisation can act on, and never while a document still uses the file.
+
 ## 1.2.6 additions
 - **Second factor:** Supabase Auth WebAuthn MFA. A passkey check raises the session to AAL2 with an `mfa/webauthn` entry (and time) in the signed `amr` claim. The database reads only these signed claims (`private.session_passkey_at`); the app never sets a "verified" flag. Biometrics never leave the person's device.
 - **Deadlines:** `organisation_security` (everyone / high-access dates) and `private.platform_security` (platform date and confirmation window). Dates must be 1–30 days ahead and can't be moved once in force.

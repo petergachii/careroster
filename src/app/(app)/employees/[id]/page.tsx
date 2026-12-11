@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { InviteForm } from "../../settings/users/invite-form";
 import { ActiveToggle, CertificationsPanel, QualificationsPanel } from "./panels";
+import { RemoveEmployee } from "./remove-employee";
 import { TimeAway, WeeklyAvailability } from "../../availability/availability-editor";
 import { loadAvailability } from "../../availability/data";
 
@@ -60,6 +61,56 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[id
   const name = `${e.first_name} ${e.last_name}`;
   const address = [e.address_line1, [e.suburb, e.state, e.postcode].filter(Boolean).join(" ")].filter(Boolean).join(", ");
 
+  if (e.removed_at) {
+    // Removed: read-only. Kept because rosters, notes and payment records refer to it.
+    return (
+      <>
+        <PageHeader
+          title={
+            <span className="flex flex-wrap items-center gap-3">
+              {name} <StatusBadge tone="neutral">Removed</StatusBadge>
+            </span>
+          }
+          crumbs={[{ label: "Employees", href: "/employees?status=removed" }, { label: name }]}
+        />
+        <div className="grid max-w-3xl gap-6">
+          <p className="rounded-lg border bg-muted/40 p-4 text-sm">
+            Removed on {formatDate(e.removed_at.slice(0, 10))}. They have no access, and their contact details and documents have been deleted. This record is kept
+            because their shifts, attendance and progress notes are part of participants&apos; and the organisation&apos;s records. It will be anonymised
+            {e.purge_after ? ` on ${formatDate(e.purge_after)}` : ""}.{e.purged_at ? " It has now been anonymised." : ""}
+          </p>
+          <Card>
+            <CardHeader>
+              <CardTitle>Kept details</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="grid grid-cols-[minmax(0,12rem)_1fr] gap-x-4 gap-y-3 text-sm">
+                <dt className="text-muted-foreground">Position</dt>
+                <dd>{e.position ?? "—"}</dd>
+                <dt className="text-muted-foreground">Employment</dt>
+                <dd>
+                  {label(e.employment_type)} · started {formatDate(e.commencement_date)}
+                  {e.deactivated_at && ` · finished ${formatDate(e.deactivated_at.slice(0, 10))}`}
+                </dd>
+                <dt className="text-muted-foreground">Address</dt>
+                <dd>{address || "—"}</dd>
+                <dt className="text-muted-foreground">Worker Screening Check</dt>
+                <dd>
+                  {e.ndis_screening_number ?? "—"} · {label(e.ndis_screening_status)}
+                  {e.ndis_screening_expiry && ` · expires ${formatDate(e.ndis_screening_expiry)}`}
+                </dd>
+                <dt className="text-muted-foreground">Working with Children Check</dt>
+                <dd>
+                  {e.wwcc_number ?? "—"} · {label(e.wwcc_status)}
+                </dd>
+              </dl>
+            </CardContent>
+          </Card>
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       <PageHeader
@@ -71,7 +122,7 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[id
         description={[e.position, label(e.employment_type), e.source_batch_id ? `Imported from another system${e.source_reference ? ` (ID ${e.source_reference})` : ""} on ${new Date(e.created_at).toLocaleDateString("en-AU")}` : null].filter(Boolean).join(" · ")}
         crumbs={[{ label: "Employees", href: "/employees" }, { label: name }]}
         actions={
-          (canManage || can(session.active, "documents.view")) && (
+          (canManage || canInvite || can(session.active, "documents.view")) && (
             <>
               {can(session.active, "documents.view") && (
                 <Button asChild variant="outline">
@@ -90,6 +141,7 @@ export default async function EmployeePage({ params }: PageProps<"/employees/[id
                   <ActiveToggle employeeId={id} active={e.status !== "inactive"} name={name} />
                 </>
               )}
+              {canInvite && <RemoveEmployee employeeId={id} name={name} />}
             </>
           )
         }

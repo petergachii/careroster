@@ -22,6 +22,7 @@ export default async function EditEmployeePage({ params }: PageProps<"/employees
     .eq("organisation_id", session.active.organisationId)
     .maybeSingle();
   if (!e) notFound();
+  if (e.removed_at) redirect(`/employees/${id}`);
   const name = `${e.first_name} ${e.last_name}`;
   return (
     <>

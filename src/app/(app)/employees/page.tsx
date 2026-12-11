@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { FinishDeletingFiles } from "./finish-deleting-files";
 
 export const metadata: Metadata = { title: "Employees" };
 
@@ -21,7 +22,8 @@ const FILTERS = [
   { value: "active", label: "Active" },
   { value: "on_leave", label: "On leave" },
   { value: "inactive", label: "Inactive" },
-  { value: "all", label: "All" },
+  { value: "all", label: "All current" },
+  { value: "removed", label: "Removed" },
 ];
 
 export default async function EmployeesPage({ searchParams }: PageProps<"/employees">) {
@@ -34,12 +36,17 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
   const supabase = await createClient();
   let query = supabase
     .from("employees")
-    .select("id, first_name, last_name, position, employment_type, status, user_id, ndis_screening_status, ndis_screening_expiry")
+    .select("id, first_name, last_name, position, employment_type, status, user_id, ndis_screening_status, ndis_screening_expiry, removed_at, purge_after")
     .eq("organisation_id", session.active.organisationId)
     .order("last_name")
     .limit(200);
-  if (["active", "on_leave", "inactive"].includes(status)) query = query.eq("status", status);
-  else if (status !== "all") query = query.in("status", ["active", "on_leave"]);
+  // Removed employees only appear under their own filter.
+  if (status === "removed") query = query.not("removed_at", "is", null);
+  else {
+    query = query.is("removed_at", null);
+    if (["active", "on_leave", "inactive"].includes(status)) query = query.eq("status", status);
+    else if (status !== "all") query = query.in("status", ["active", "on_leave"]);
+  }
   if (q) {
     const safe = q.replace(/[,()*%\\]/g, " ");
     query = query.or(`first_name.ilike.*${safe}*,last_name.ilike.*${safe}*,position.ilike.*${safe}*,email.ilike.*${safe}*`);
@@ -47,6 +54,11 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
   const { data: rows, error } = await query;
   if (error) throw new Error("Couldn't load employees.");
   const canManage = can(session.active, "employees.manage");
+  const canRemove = can(session.active, "users.manage");
+  const pendingFiles =
+    status === "removed" && canRemove
+      ? (((await supabase.rpc("pending_storage_purge", { p_org: session.active.organisationId })).data as string[] | null) ?? []).length
+      : 0;
 
   return (
     <>
@@ -64,6 +76,14 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
         }
       />
       <ListFilters statuses={FILTERS} placeholder="Search by name, position or email" />
+      {status === "removed" && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border bg-muted/40 p-3 text-sm">
+          <span className="flex-1">
+            Removed employees have no access. Their records are kept read-only because of their work history, and anonymised after 7 years.
+          </span>
+          {pendingFiles > 0 && <FinishDeletingFiles count={pendingFiles} />}
+        </div>
+      )}
       {rows.length === 0 ? (
         <EmptyState
           icon={Users}
@@ -108,7 +128,7 @@ export default async function EmployeesPage({ searchParams }: PageProps<"/employ
                   {e.user_id ? <StatusBadge tone="success">Linked</StatusBadge> : <span className="text-muted-foreground">Not invited</span>}
                 </TableCell>
                 <TableCell className="hidden sm:table-cell">
-                  <StatusBadge value={e.status} />
+                  {e.removed_at ? <StatusBadge tone="neutral">Removed</StatusBadge> : <StatusBadge value={e.status} />}
                 </TableCell>
               </TableRow>
             ))}

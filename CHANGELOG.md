@@ -10,6 +10,17 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.2.8 — Remove an employee (11 Dec 2026)
+- **Remove** (employee page, needs Users & permissions) goes beyond deactivating. It shows what will happen first, and asks for a reason and the employee's full name typed out. Once passkeys apply, it also needs a fresh passkey check. You can't remove yourself.
+- **Access is revoked straight away:** their membership of the organisation, the link between their login and the employee record, open invitations and their notifications. If they don't belong to another organisation, every session is ended. Their CareRoster login itself is theirs and isn't deleted.
+- **Future shifts are unassigned**, and the people who roster are told they need cover. House teams, locations, preferred-worker links, availability and upcoming leave are cleared. Staff documents, qualifications and certifications are deleted, including the files.
+- **No work history** (added by mistake, never worked): the employee record is deleted completely.
+- **With work history:** past shifts, attendance, progress notes and checklists stay, because they are participants' and the organisation's NDIS records. The employee record stays read-only and hidden from lists and pickers (see Employees → Removed). Contact details are cleared. Name, address, role and worker-screening details stay, because registered providers must keep a worker-screening record for 7 years. After 7 years the record is anonymised automatically.
+- A removed record can't be edited, reactivated, re-linked or given new work. If the person is invited again later, they get a new record.
+- The audit log records each removal (reason and counts). The automatic entries made during removal record which fields changed, not their values.
+
+Migration 0044. 16 new database tests.
+
 ## 1.2.7 — Simpler navigation (11 Dec 2026)
 - **Grouped sidebar.** Dashboard, Roster, My shifts, then expandable **Houses** (All houses, Participants, Progress notes, Incidents, Complaints, Feedback), **Workforce** (Employees, Policies, Leave & availability, Staff documents), My profile, and expandable **Settings** (Organisation, Users & permissions and every settings section).
 - Groups open and close from their header. The group holding the current page stays open after a refresh or a direct link, and the current page is marked. Your open/closed choices are remembered on this device. Works with the keyboard and screen readers. The phone drawer closes with Escape or the backdrop.
