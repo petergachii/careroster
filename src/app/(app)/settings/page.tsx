@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { OrganisationSettingsForm } from "./organisation-settings-form";
 import { LogoUploader } from "./logo-uploader";
-import { AttendanceLocationSetting } from "./attendance-setting";
+import { AttendanceLocationSetting, ClockOutNoteSetting } from "./attendance-setting";
 
 export const metadata: Metadata = { title: "Organisation settings" };
 
@@ -26,7 +26,7 @@ export default async function SettingsPage() {
   const supabase = await createClient();
   const { data: org } = await supabase
     .from("organisations")
-    .select("legal_name, trading_name, abn, business_email, phone, address_line1, address_line2, suburb, state, postcode, timezone, logo_path, attendance_location_enabled")
+    .select("legal_name, trading_name, abn, business_email, phone, address_line1, address_line2, suburb, state, postcode, timezone, logo_path, attendance_location_enabled, require_note_before_clock_out")
     .eq("id", session.active.organisationId)
     .single();
   if (!org) redirect("/dashboard");
@@ -87,7 +87,10 @@ export default async function SettingsPage() {
             <CardDescription>Workers clock in and out on their phone. Times are taken from the server, not the device.</CardDescription>
           </CardHeader>
           <CardContent>
-            <AttendanceLocationSetting enabled={org.attendance_location_enabled} />
+            <div className="grid gap-5">
+              <AttendanceLocationSetting enabled={org.attendance_location_enabled} />
+              <ClockOutNoteSetting required={org.require_note_before_clock_out} />
+            </div>
           </CardContent>
         </Card>
         )}

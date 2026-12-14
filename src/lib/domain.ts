@@ -104,6 +104,7 @@ export const LABELS: Record<string, string> = {
   worker_cancellation: "Worker cancellation",
   interrupted_shift: "Interrupted shift",
   emergency_termination: "Emergency termination",
+  missing_progress_note: "Clock-out without a progress note",
   resolved: "Resolved",
   worker_app: "Worker app",
   manager_entry: "Entered by coordinator",

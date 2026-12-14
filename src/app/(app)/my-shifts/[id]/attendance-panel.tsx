@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { NativeSelect } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { clockInAction, clockOutAction, reportShiftProblem } from "../attendance-actions";
+import { clockInAction, clockOutAction, reportShiftProblem, requestClockOutNoteException } from "../attendance-actions";
 
 export type MyAttendance = {
   clock_in_at: string | null;
@@ -57,6 +57,9 @@ export function AttendancePanel({ shiftId, assignmentId, startsAt, endsAt, timez
   const [error, setError] = useState<string | null>(null);
   const [needLate, setNeedLate] = useState(false);
   const [needEarly, setNeedEarly] = useState(false);
+  const [needNote, setNeedNote] = useState(false);
+  const [noteReason, setNoteReason] = useState("");
+  const [noteRequested, setNoteRequested] = useState(false);
   const [lateReason, setLateReason] = useState("");
   const [earlyReason, setEarlyReason] = useState("");
   const [completed, setCompleted] = useState<boolean | null>(null);
@@ -119,6 +122,12 @@ export function AttendancePanel({ shiftId, assignmentId, startsAt, endsAt, timez
       outId.current ??= crypto.randomUUID();
       const location = locationEnabled && shareLocation ? await getLocationOnce() : null;
       const r = await clockOutAction({ assignmentId, shiftId, requestId: outId.current, completed, incompleteTasks: tasks, earlyReason, location });
+      if (r.data?.need === "progress_note") {
+        setNeedNote(true);
+        setError(r.error ?? null);
+        outId.current = null;
+        return;
+      }
       if (r.data?.need === "early_reason") {
         setNeedEarly(true);
         setError(r.error ?? null);
@@ -131,6 +140,17 @@ export function AttendancePanel({ shiftId, assignmentId, startsAt, endsAt, timez
       }
       outId.current = null;
       toast.success(r.message);
+    });
+
+  const askNoteException = () =>
+    start(async () => {
+      const r = await requestClockOutNoteException({ assignmentId, shiftId, reason: noteReason });
+      if (r.error) {
+        toast.error(r.error);
+        return;
+      }
+      toast.success(r.message);
+      setNoteRequested(true);
     });
 
   const sendProblem = () =>
@@ -211,6 +231,26 @@ export function AttendancePanel({ shiftId, assignmentId, startsAt, endsAt, timez
             <FormField id="early-reason" label="Reason for finishing early" required={needEarly} hint={needEarly ? undefined : "Needed if you finish more than 10 minutes early."}>
               <Textarea rows={2} value={earlyReason} onChange={(e) => setEarlyReason(e.target.value)} />
             </FormField>
+          )}
+          {needNote && (
+            <div className="grid gap-2 rounded-lg border p-3">
+              <p className="text-sm">
+                Write and submit the progress note below, then clock out. If you can&apos;t write it now, ask your coordinator to approve
+                clocking out without it.
+              </p>
+              {noteRequested ? (
+                <p className="text-sm text-muted-foreground">Request sent. Try clocking out again once your coordinator has approved it.</p>
+              ) : (
+                <>
+                  <FormField id="note-exception-reason" label="Why can't you write the note now?">
+                    <Textarea rows={2} value={noteReason} onChange={(e) => setNoteReason(e.target.value)} />
+                  </FormField>
+                  <Button variant="outline" className="justify-self-start" onClick={askNoteException} disabled={pending || noteReason.trim().length < 3}>
+                    Ask coordinator to approve
+                  </Button>
+                </>
+              )}
+            </div>
           )}
           {consent}
           <Button size="lg" onClick={doClockOut} disabled={pending} className="w-full sm:w-auto">

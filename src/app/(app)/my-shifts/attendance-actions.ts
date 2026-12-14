@@ -61,12 +61,31 @@ export async function clockOutAction(input: {
     p_early_reason: input.earlyReason?.trim().slice(0, 500) || null,
     p_location: loc.success ? loc.data : null,
   });
+  if (error?.message === "NOTE_REQUIRED") {
+    const missing = String(error.details ?? "");
+    return {
+      error: "Submit your progress note before clocking out. If you can't write it now, ask your coordinator to approve clocking out without it.",
+      data: { need: "progress_note", missing },
+    };
+  }
   if (error?.message === "EARLY_REASON_REQUIRED") {
     return { error: `You're finishing ${error.details} minutes early. Add a short reason.`, data: { need: "early_reason" } };
   }
   if (error) return { error: dbErrorMessage(error, "Couldn't clock out. Check your connection and try again.") };
   refresh(input.shiftId);
   return { ok: true, message: "Clocked out." };
+}
+
+/** Ask a coordinator to approve clocking out before the progress note is written. */
+export async function requestClockOutNoteException(input: { assignmentId: string; shiftId: string; reason: string }): Promise<ActionResult> {
+  await requireOrgSession();
+  if (!id.safeParse(input.assignmentId).success) return { error: "Shift not found." };
+  if (input.reason.trim().length < 3) return { error: "Say why the note can't be written now." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("request_clock_out_note_exception", { p_assignment: input.assignmentId, p_reason: input.reason.trim().slice(0, 1000) });
+  if (error) return { error: dbErrorMessage(error, "Couldn't send the request. Please call your coordinator.") };
+  refresh(input.shiftId);
+  return { ok: true, message: "Sent to your coordinator. You can clock out once they approve it." };
 }
 
 export async function reportShiftProblem(input: { shiftId: string; assignmentId: string; kind: string; reason: string }): Promise<ActionResult> {

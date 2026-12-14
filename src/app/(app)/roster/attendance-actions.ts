@@ -48,6 +48,18 @@ export async function recordException(input: { shiftId: string; assignmentId: st
   return { ok: true, message: "Exception recorded." };
 }
 
+/** Approve a worker clocking out before their progress note is written. */
+export async function approveClockOutNoteException(input: { exceptionId: string; shiftId: string; note: string }): Promise<ActionResult> {
+  await requirePermission("attendance.manage");
+  if (!id.safeParse(input.exceptionId).success) return { error: "Exception not found." };
+  if (input.note.trim().length < 3) return { error: "Add a short note about the approval." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("approve_clock_out_note_exception", { p_exception: input.exceptionId, p_note: input.note.trim().slice(0, 900) });
+  if (error) return { error: dbErrorMessage(error, "Couldn't approve the request.") };
+  revalidatePath(`/roster/shifts/${input.shiftId}`);
+  return { ok: true, message: "Approved. The worker can now clock out." };
+}
+
 export async function resolveException(input: { exceptionId: string; shiftId: string; resolution: string }): Promise<ActionResult> {
   await requirePermission("attendance.manage");
   if (!id.safeParse(input.exceptionId).success) return { error: "Exception not found." };

@@ -157,6 +157,15 @@ export async function setAttendanceLocation(enabled: boolean): Promise<ActionRes
   return { ok: true, message: enabled ? "Workers can now choose to share their location when clocking in or out." : "Location evidence is off." };
 }
 
+export async function setClockOutNoteRequired(required: boolean): Promise<ActionResult> {
+  const session = await requirePermission("settings.manage");
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_clock_out_note_required", { p_org: session.active.organisationId, p_required: required });
+  if (error) return { error: dbErrorMessage(error, "Couldn't change the setting.") };
+  revalidatePath("/settings");
+  return { ok: true, message: required ? "Workers must now submit their progress notes before clocking out." : "Progress notes are no longer required before clock-out." };
+}
+
 /** Put an existing member into Employees (links a record with the same email, or creates one). */
 export async function addMemberAsEmployee(membershipId: string): Promise<ActionResult> {
   await requirePermission("employees.manage");

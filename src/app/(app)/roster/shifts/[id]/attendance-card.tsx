@@ -9,7 +9,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input, NativeSelect } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { label, MANAGER_EXCEPTION_KINDS } from "@/lib/domain";
-import { correctAttendance, recordException, resolveException } from "../../attendance-actions";
+import { approveClockOutNoteException, correctAttendance, recordException, resolveException } from "../../attendance-actions";
 
 export type AttendanceRow = {
   assignmentId: string;
@@ -189,14 +189,17 @@ export function AttendanceCard({
                 {canEdit && x.status === "open" &&
                   (resolving === x.id ? (
                     <div className="grid gap-2">
-                      <Textarea rows={2} aria-label="How it was resolved" value={resolution} onChange={(e) => setResolution(e.target.value)} />
+                      <Textarea rows={2} aria-label={x.kind === "missing_progress_note" ? "Approval note" : "How it was resolved"} value={resolution} onChange={(e) => setResolution(e.target.value)} />
                       <div className="flex gap-2">
                         <Button
                           size="sm"
                           disabled={pending || resolution.trim().length < 3}
                           onClick={() =>
                             start(async () => {
-                              const r = await resolveException({ exceptionId: x.id, shiftId, resolution });
+                              const r =
+                                x.kind === "missing_progress_note"
+                                  ? await approveClockOutNoteException({ exceptionId: x.id, shiftId, note: resolution })
+                                  : await resolveException({ exceptionId: x.id, shiftId, resolution });
                               if (r.error) toast.error(r.error);
                               else {
                                 setResolving(null);
@@ -205,7 +208,7 @@ export function AttendanceCard({
                             })
                           }
                         >
-                          Mark resolved
+                          {x.kind === "missing_progress_note" ? "Approve clock-out without note" : "Mark resolved"}
                         </Button>
                         <Button size="sm" variant="ghost" onClick={() => setResolving(null)}>
                           Cancel
@@ -214,7 +217,7 @@ export function AttendanceCard({
                     </div>
                   ) : (
                     <Button size="sm" variant="ghost" className="justify-self-start" onClick={() => setResolving(x.id)}>
-                      Resolve
+                      {x.kind === "missing_progress_note" ? "Review request" : "Resolve"}
                     </Button>
                   ))}
               </li>
