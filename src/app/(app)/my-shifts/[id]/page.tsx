@@ -13,6 +13,7 @@ import { ParticipantAlerts, type ParticipantAlert } from "@/components/participa
 import { StatusBadge } from "@/components/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RespondButtons } from "../respond-buttons";
+import { CantAttendButton } from "../cant-attend";
 import { AttendancePanel, type MyAttendance } from "./attendance-panel";
 import { ChecklistPanel } from "@/components/checklist-panel";
 import { loadShiftChecklists } from "@/lib/checklists";
@@ -136,6 +137,13 @@ export default async function MyShiftPage({ params }: PageProps<"/my-shifts/[id]
         <div className="mb-6 rounded-xl border bg-card p-4">
           <p className="mb-3 text-sm">{mine.status === "offered" ? "You've been offered this shift." : "You've been assigned this shift. Please confirm."}</p>
           <RespondButtons assignmentId={mine.id} status={mine.status} />
+        </div>
+      )}
+
+      {confirmed && !cancelled && shift.status !== "in_progress" && !att?.clock_in_at && new Date(shift.starts_at).getTime() > new Date().getTime() && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+          <p className="text-sm text-muted-foreground">Something come up? Let your coordinator know as early as you can.</p>
+          <CantAttendButton assignmentId={mine.id} />
         </div>
       )}
 

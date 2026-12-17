@@ -16,7 +16,7 @@ export default async function NotificationsPage() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("notifications")
-    .select("id, type, title, body, entity_type, entity_id, read_at, created_at")
+    .select("id, type, title, body, entity_type, entity_id, read_at, created_at, priority, acknowledged_at, vacancy_id, shift_vacancies(status)")
     .eq("organisation_id", organisationId)
     .order("created_at", { ascending: false })
     .limit(100);
@@ -43,7 +43,11 @@ export default async function NotificationsPage() {
               body={n.body}
               when={formatDateTime(n.created_at, timezone)}
               unread={!n.read_at}
-              href={notificationHref(n, session.active)}
+              href={n.vacancy_id ? "/roster/vacancies" : notificationHref(n, session.active)}
+              priority={n.priority}
+              acknowledgeVacancyId={
+                n.vacancy_id && !n.acknowledged_at && n.type !== "vacancy_resolved" && (n.shift_vacancies as { status?: string } | null)?.status === "open" ? n.vacancy_id : null
+              }
             />
           ))}
         </ul>

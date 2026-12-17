@@ -128,6 +128,21 @@ grants new tables to `anon` by default). Add a test in `tests/db/`.
 
 `shifts.category` is kept and set from the support type, so older code and exports still work.
 
+### Rostering alerts (0047–0048, version 1.3.0)
+- `0047`: `assignment_status` += `withdrawn`; `notification_type` += `vacancy_opened`, `vacancy_escalated`, `vacancy_resolved` (enum values in their own migration).
+- `shift_assignments`: `withdrawn_at`, `withdrawn_reason`, `withdrawn_by`. `withdrawn` is not a live status (every status check uses a positive list), so the shift returns to unfilled. `assign_worker` can re-offer a withdrawn worker. The shift timeline records `withdrawn`.
+- `notifications`: `priority` (`low`/`normal`/`high`/`critical`, default `normal`; `shift_cancelled` defaults to `high`), `acknowledged_at`, `vacancy_id`, `dedupe_key` (unique per recipient).
+
+| Table | Purpose | Who can read | Who can write |
+|---|---|---|---|
+| `rostering_alert_settings` | Per organisation: urgent window, response times, management repeat, phone threshold, rostering phone | members | `set_rostering_alert_settings` (`settings.manage`) |
+| `rostering_recipients` | Primary / secondary / backup / management contacts, optionally per house | `settings.manage` or unscoped `shifts.allocate` | `set_rostering_recipients` (`settings.manage`, step-up) |
+| `shift_vacancies` | One open request per shift and source allocation: cause, reason, priority, status (open, acknowledged, resolved, closed), current tier, next escalation | `shifts.allocate` or `shifts.view_all` at the shift's location | database functions only |
+| `vacancy_events` | Append-only alert history (opened, notified, escalated, repeated, priority raised, acknowledged, reminder, resolved, closed) | whoever can read the vacancy | database functions only; updates and truncation refused |
+
+- RPCs: `report_cannot_attend` (the worker's own assigned/accepted allocation, before it starts, reason required), `acknowledge_vacancy`, `close_vacancy`, `my_vacancy_alerts`, `rostering_candidates`, `set_rostering_recipients`, `set_rostering_alert_settings`. `cancel_shift` and `remove_assignment` were extended; `on_assignment_change` resolves vacancies once the shift is covered, and a shift cancellation resolves them through a trigger.
+- `private.member_has_permission_at(org, user, key, location)` checks a permission for any member (not the caller), so recipients are re-checked at send time. `private.escalate_vacancies()` runs every minute through pg_cron job `careroster-vacancy-escalation`, using `for update skip locked`.
+
 ### Removing an employee (0044, version 1.2.8)
 - `employees`: `removed_at`, `removed_by`, `purge_after`, `purged_at`. Trigger `employees_removed_guard` makes a removed record read-only, except for the scheduled anonymisation. `refuse_removed_employee` triggers stop new shifts, documents, house links, availability, notes or attendance being attached to a removed employee.
 - `public.employee_removal_preview`, `public.remove_employee`: see the CHANGELOG for behaviour. The function needs `users.manage` and is on the step-up list.

@@ -46,10 +46,17 @@ export function NotificationBell({ userId, organisationId, initialCount }: { use
           "postgres_changes",
           { event: "INSERT", schema: "public", table: "notifications", filter: `recipient_user_id=eq.${userId}` },
           (payload) => {
-            const n = payload.new as { organisation_id: string; title: string; body: string | null };
+            const n = payload.new as { organisation_id: string; title: string; body: string | null; priority?: string; vacancy_id?: string | null };
             if (n.organisation_id !== organisationId) return;
-            dispatch({ type: "live-insert", onNotificationsPage: onPageRef.current });
-            toast(n.title, { description: n.body ?? undefined, action: { label: "View", onClick: () => router.push("/notifications") } });
+            dispatch({ type: "live-insert", onNotificationsPage: onPageRef.current, priority: n.priority });
+            const href = n.vacancy_id ? "/roster/vacancies" : "/notifications";
+            const show = n.priority === "critical" ? toast.error : n.priority === "high" ? toast.warning : toast;
+            // Urgent ones stay until dismissed; they're also on the Cover needed page and in the banner.
+            show(n.title, {
+              description: n.body ?? undefined,
+              duration: n.priority === "critical" ? Infinity : undefined,
+              action: { label: "View", onClick: () => router.push(href) },
+            });
             router.refresh();
           },
         )

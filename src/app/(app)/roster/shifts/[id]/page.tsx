@@ -37,6 +37,8 @@ import { ShiftActions } from "./shift-actions";
 import { AttendanceCard, type AttendanceRow, type ExceptionRow } from "./attendance-card";
 import { ChecklistPanel } from "@/components/checklist-panel";
 import { loadShiftChecklists } from "@/lib/checklists";
+import { getOpenVacancies, getVacancyEvents, toVacancyCards } from "@/lib/vacancies";
+import { VacancyCard } from "@/components/vacancy-card";
 
 export const metadata: Metadata = { title: "Shift" };
 
@@ -253,6 +255,9 @@ export default async function ShiftPage({
     .filter(Boolean)
     .join(", ");
 
+  const shiftVacancies = (await getOpenVacancies(session.active.organisationId)).filter((v) => v.shift_id === id);
+  const vacancyCards = toVacancyCards(shiftVacancies, await getVacancyEvents(shiftVacancies.map((v) => v.vacancy_id)), timezone, new Date());
+
   return (
     <>
       <PageHeader
@@ -299,6 +304,14 @@ export default async function ShiftPage({
           Cancelled {formatDateTime(s.cancelled_at, timezone)}
           {s.cancelled_reason && <> — {s.cancelled_reason}</>}
         </p>
+      )}
+
+      {vacancyCards.length > 0 && (
+        <section className="mb-6 grid gap-3" aria-label="Cover needed">
+          {vacancyCards.map((v) => (
+            <VacancyCard key={v.vacancyId} v={v} canClose={can(session.active, "shifts.allocate")} showShiftLink={false} />
+          ))}
+        </section>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">

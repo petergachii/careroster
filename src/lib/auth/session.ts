@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { assuranceRedirect } from "@/lib/auth/security";
 import {
   can,
+  canAny,
   isRole,
   toPermissions,
   type Permission,
@@ -147,6 +148,15 @@ export async function requireOrgSession() {
 export async function requirePermission(permission: Permission) {
   const session = await requireOrgSession();
   if (!can(session.active, permission)) {
+    throw new Error("You do not have permission to do that.");
+  }
+  return session;
+}
+
+/** Server-action guard: throws unless the active role has at least one of the permissions. */
+export async function requireAnyPermission(permissions: readonly Permission[]) {
+  const session = await requireOrgSession();
+  if (!canAny(session.active, permissions)) {
     throw new Error("You do not have permission to do that.");
   }
   return session;

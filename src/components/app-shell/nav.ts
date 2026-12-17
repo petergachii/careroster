@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   Bell,
+  BellRing,
   BookOpen,
   Building2,
   CalendarCheck,
@@ -14,6 +15,7 @@ import {
   House,
   KeyRound,
   LayoutDashboard,
+  LifeBuoy,
   ListChecks,
   MapPin,
   MessageSquareHeart,
@@ -64,6 +66,7 @@ export const SETTINGS_LINKS: NavLeaf[] = [
   { href: "/settings/checklists", label: "Checklists", icon: ClipboardCheck, permission: ["checklists.manage"] },
   { href: "/settings/notes", label: "Progress note settings", icon: FileText, permission: ["settings.manage"] },
   { href: "/settings/locations", label: "Locations", icon: MapPin, permission: ["settings.manage"] },
+  { href: "/settings/rostering-alerts", label: "Rostering alerts", icon: BellRing, permission: ["settings.manage"] },
   { href: "/settings/documents", label: "Document categories", icon: FileBadge, permission: ["documents.configure"] },
   { href: "/settings/migration", label: "Migration Centre", icon: DatabaseZap, permission: ["data.import"] },
   { href: "/settings/platform-access", label: "Platform support access", icon: ShieldCheck, permission: ["audit.view", "users.manage"] },
@@ -72,6 +75,7 @@ export const SETTINGS_LINKS: NavLeaf[] = [
 export const NAV: NavEntry[] = [
   { kind: "link", href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, permission: null },
   { kind: "link", href: "/roster", label: "Roster", icon: CalendarDays, permission: ["shifts.view_all"] },
+  { kind: "link", href: "/roster/vacancies", label: "Cover needed", icon: LifeBuoy, permission: ["shifts.allocate"] },
   { kind: "link", href: "/my-shifts", label: "My shifts", icon: CalendarCheck, permission: ["shifts.respond"] },
   {
     kind: "group",

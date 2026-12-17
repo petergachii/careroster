@@ -20,6 +20,7 @@ const TEXT: Record<string, string> = {
   accepted: "{w} accepted",
   declined: "{w} declined",
   allocation_removed: "{w} removed",
+  withdrawn: "{w} can't attend",
   clocked_in: "{w} clocked in",
   clocked_out: "{w} clocked out",
   started: "Shift started",

@@ -176,6 +176,15 @@ The isolation tests were mutation-checked: replacing a participant policy with
 - Note text and amendments are excluded from the audit log (who/when is kept).
 - **AI note assistant — not connected.** The organisation flag only shows where it will appear. Before connecting any provider: privacy impact assessment, Australian data residency, a data-processing agreement, and use of `src/lib/ai/redact.ts` on every request. The assistant may only suggest wording and flag gaps; it must not add facts, events, medication, diagnoses or behaviours; suggestions sit beside the worker's own text and nothing is applied or submitted without the worker accepting it.
 
+### Rostering alerts (1.3.0)
+- Who is alerted is decided in the database, never by the client: configured contacts (or, if none, everyone who can allocate at that house), each re-checked for an active membership, the permission and location scope at the moment of sending.
+- A worker can only withdraw from their own assigned or accepted allocation, before it starts and before clocking in. The allocation is kept with who, when and why, and the change is audited.
+- Only `shifts.allocate` (or `shifts.view_all` for people who were alerted) can acknowledge a vacancy; only `shifts.allocate` can close one, with a reason. Both are scoped to the shift's location. Workers and other organisations cannot read vacancies, their history or the contacts.
+- Changing the contacts is a step-up action. The alert history is append-only.
+- Alert text includes the shift time, house, worker name and reason. It never includes participant names, addresses or health details, so it is suitable for a locked phone screen when push delivery is added.
+- Reading a notification is not acknowledgement: only "I'm handling this" stops escalation. Notification preferences cannot switch off these alerts (there are no per-type preferences yet).
+- Push delivery is not part of this release. Nothing is sent outside CareRoster.
+
 ## Known risks and follow-ups
 1. **Leaked-password protection, MFA and rate limits** are Supabase project settings. Turn them on before go-live (see DEPLOYMENT.md).
 2. **Certificate document uploads** are not built yet. When they are, they need a *private* bucket (unlike logos) with signed URLs.

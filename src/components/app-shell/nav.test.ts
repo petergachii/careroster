@@ -20,10 +20,11 @@ describe("sidebar structure", () => {
     expect(labels(ADMIN)).toEqual([
       "Dashboard",
       "Roster",
+      "Cover needed",
       "Houses: All houses, Participants, Progress notes, Incidents, Complaints, Feedback",
       "Workforce: Employees, Policies, Leave & availability, Staff documents",
       "My profile",
-      "Settings: Organisation, Users & permissions, Roles, Sign-in security, Support types, Checklists, Progress note settings, Locations, Document categories, Migration Centre, Platform support access",
+      "Settings: Organisation, Users & permissions, Roles, Sign-in security, Support types, Checklists, Progress note settings, Locations, Rostering alerts, Document categories, Migration Centre, Platform support access",
     ]);
   });
 
@@ -31,6 +32,7 @@ describe("sidebar structure", () => {
     expect(labels(COORDINATOR)).toEqual([
       "Dashboard",
       "Roster",
+      "Cover needed",
       "Houses: All houses, Participants, Progress notes, Incidents, Complaints, Feedback",
       "Workforce: Employees, Policies, Leave & availability",
       "My profile",

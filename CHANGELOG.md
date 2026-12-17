@@ -10,6 +10,19 @@ The last number counts 1–9; after 9 the middle number goes up and the last ret
 - Each release is a git tag (`v1.0.7`) on the commit that went to production.
 - The running version is shown at the bottom of the sidebar.
 
+## 1.3.0 — Rostering alerts (17 Dec 2026)
+- **"Can't attend"** (My shifts → shift): a worker rostered on a shift can tell their coordinator they can't work it, up to the start and before clocking in. A reason is required. Their allocation is kept and marked *Can't attend* (it's never deleted), and the shift goes back to unfilled. If the shift starts soon (2 hours by default), they're asked to phone too, with the rostering number shown.
+- **Cover needed.** Each one opens a cover request. It is **urgent** when the shift starts within 24 hours, otherwise **high**, and becomes urgent automatically as the shift gets close. A coordinator taking a worker off a shift that starts within that window opens one too.
+- **Who is alerted** (Settings → Rostering alerts, needs Settings): primary, secondary, backup and management contacts, for all houses or one house. Each must be able to allocate workers (management may instead be able to view the roster). This is checked when saved and again whenever an alert is sent. If nobody is set up, everyone who can allocate at that house is alerted. Changing the contacts needs a fresh passkey check once passkeys apply.
+- **Escalation.** Primary contacts are alerted first. Anyone without a response is followed by the next step after 10 minutes (urgent) or 30 minutes (high), and empty steps are skipped. Management is reminded every 30 minutes about urgent shifts until someone acts. Everything stops when anyone presses **I'm handling this**, when the shift is filled or cancelled, or when it's closed with a reason. All timings can be changed.
+- **Seeing it.** A new *Cover needed* page (Roster) and a cover panel on the shift page, with each request's alert history. A red banner appears for people alerted about an urgent shift that nobody has taken on. Notifications are marked *Urgent* or *High* and can be acknowledged from the list. Urgent pop-ups stay until dismissed. The bell now rings only for high and urgent notifications. Marking notifications as read never acknowledges a cover request.
+- **Cancellations** by an administrator also alert the rostering team, and every cancellation notice is high priority.
+- Accept and decline notices for allocations made without a recorded allocator now go to people who can allocate at that house, not to everyone with the Administrator role.
+- A worker who withdrew can be offered the shift again.
+- Alerts contain the shift time, house, worker and reason, never participant names or details. Push notifications to phones come in a later release.
+
+Migrations 0047–0048. 18 new database tests.
+
 ## 1.2.9 — Progress note before clock-out (14 Dec 2026)
 - **New setting** (Settings → Attendance, administrators): *Require progress notes before clock-out*. Off by default, so nothing changes until an administrator turns it on.
 - When it's on, a worker can't clock out until they've **submitted** a progress note for every participant on the shift. A draft doesn't count. The check runs in the database, so it applies on the web and in the CareRoster Worker app.

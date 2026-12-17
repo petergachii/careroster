@@ -134,6 +134,11 @@ export const LABELS: Record<string, string> = {
   in_progress: "In progress",
   completed: "Completed",
   cancelled: "Cancelled",
+  withdrawn: "Can't attend",
+  // cover needed (vacancies)
+  acknowledged: "Being handled",
+  closed: "Closed",
+  high: "High",
   // leave
   unavailable: "Unavailable",
   leave: "Leave request",
@@ -180,6 +185,12 @@ export const STATUS_TONE: Record<string, Tone> = {
   in_progress: "info",
   completed: "neutral",
   cancelled: "neutral",
+  withdrawn: "danger",
+  acknowledged: "info",
+  resolved: "success",
+  closed: "neutral",
+  critical: "danger",
+  high: "warning",
   approved: "success",
   rejected: "danger",
 };
